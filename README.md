@@ -1,3 +1,5 @@
+<img src="docs/project/logo-512.png" alt="Open Video Player logo" width="96" />
+
 # Open Video Player
 
 A free, open-source video player for Android. No ads, no tracking.

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background_tint">#FF1F2526</color>
-    <color name="ic_launcher_foreground_tint">#FF8FD4D1</color>
+    <color name="ic_launcher_gradient_start">#FF5B4BDB</color>
+    <color name="ic_launcher_gradient_end">#FFFF6A88</color>
+    <color name="splash_background">#FF141218</color>
 </resources>
