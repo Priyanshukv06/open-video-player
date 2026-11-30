@@ -6,6 +6,7 @@ import android.content.Intent
 import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
 import android.os.Bundle
+import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
@@ -30,6 +31,7 @@ import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.PlayerMessage
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.session.CommandButton
@@ -91,6 +93,7 @@ import io.github.anilbeesetti.nextlib.media3ext.renderer.subtitleDelayMillisecon
 import io.github.anilbeesetti.nextlib.media3ext.renderer.subtitleSpeed
 import io.github.anilbeesetti.nextlib.mediainfo.MediaInfoBuilder
 import java.io.File
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -100,6 +103,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
@@ -114,6 +118,44 @@ class PlayerService : MediaSessionService() {
         context =
             Dispatchers.Main + SupervisorJob(),
     )
+    private var sleepTimerJob: Job? = null
+    private var abLoopMessage: PlayerMessage? = null
+
+    /** Pauses playback after [minutes]; zero or less cancels the timer. Lives in the service so it
+     * also stops background playback. */
+    private fun setSleepTimer(minutes: Int) {
+        sleepTimerJob?.cancel()
+        sleepTimerJob = if (minutes <= 0) {
+            null
+        } else {
+            serviceScope.launch {
+                delay(minutes.minutes)
+                mediaSession?.player?.pause()
+            }
+        }
+    }
+
+    /** Loops the current video between [startMs] and [endMs]; unset values clear the loop. */
+    private fun setAbLoop(startMs: Long, endMs: Long) {
+        abLoopMessage?.cancel()
+        abLoopMessage = null
+        val player = mediaSession?.player as? ExoPlayer ?: return
+        if (startMs == C.TIME_UNSET || endMs == C.TIME_UNSET || endMs <= startMs) return
+        val itemIndex = player.currentMediaItemIndex
+        abLoopMessage = player.createMessage { _, _ ->
+            player.seekTo(
+                itemIndex,
+                startMs,
+            )
+        }
+            .setPosition(
+                itemIndex,
+                endMs,
+            )
+            .setLooper(Looper.getMainLooper())
+            .setDeleteAfterDelivery(false)
+            .send()
+    }
     private val applicationScope: CoroutineScope by inject(named(DiQualifiers.APPLICATION_SCOPE))
     private var mediaSession: MediaSession? = null
     private var artworkLoadJob: Job? = null
@@ -263,6 +305,12 @@ class PlayerService : MediaSessionService() {
                 reason,
             )
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
+            if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) {
+                setAbLoop(
+                    startMs = C.TIME_UNSET,
+                    endMs = C.TIME_UNSET,
+                )
+            }
             val sourceReload =
                 mediaItem?.mediaId == pendingSourceReloadId && pendingSourceReloadId != null
             if (sourceReload) {
@@ -892,6 +940,25 @@ class PlayerService : MediaSessionService() {
 
                 CustomCommands.STOP_PLAYER_SESSION -> {
                     savePositionAndStopSession()
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
+                CustomCommands.SET_SLEEP_TIMER -> {
+                    setSleepTimer(minutes = args.getInt(CustomCommands.SLEEP_TIMER_MINUTES_KEY))
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
+                CustomCommands.SET_AB_LOOP -> {
+                    setAbLoop(
+                        startMs = args.getLong(
+                            CustomCommands.AB_LOOP_START_KEY,
+                            C.TIME_UNSET,
+                        ),
+                        endMs = args.getLong(
+                            CustomCommands.AB_LOOP_END_KEY,
+                            C.TIME_UNSET,
+                        ),
+                    )
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
             }

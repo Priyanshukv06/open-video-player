@@ -11,6 +11,7 @@ import androidx.media3.extractor.metadata.Chapter
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
+import dev.anilbeesetti.nextplayer.feature.player.AbLoop
 import dev.anilbeesetti.nextplayer.feature.player.extensions.noRippleClickable
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
@@ -42,6 +43,11 @@ fun BoxScope.OverlayShowView(
     onSelectAudioClick: () -> Unit,
     onSubtitleOptionEvent: (SubtitleOptionsEvent) -> Unit,
     onVideoContentScaleChanged: (VideoContentScale) -> Unit,
+    sleepTimerMinutes: Int = 0,
+    sleepTimerEndsAt: Long? = null,
+    abLoop: AbLoop = AbLoop(),
+    onSleepTimerSelected: (minutes: Int) -> Unit = {},
+    onAbRepeatClick: () -> Unit = {},
 ) {
     Box(
         modifier = Modifier
@@ -107,6 +113,15 @@ fun BoxScope.OverlayShowView(
         onRename = onRename,
         onInfo = onInfo,
         onDismissInfo = onDismissInfo,
+        sleepTimerActive = sleepTimerMinutes > 0,
+        abLoop = abLoop,
+        onAbRepeatClick = onAbRepeatClick,
+    )
+    SleepTimerView(
+        show = overlayView == OverlayView.SLEEP_TIMER,
+        selectedMinutes = sleepTimerMinutes,
+        endsAt = sleepTimerEndsAt,
+        onSelect = onSleepTimerSelected,
     )
 
     ChaptersView(
@@ -129,4 +144,5 @@ enum class OverlayView {
     PLAYLIST,
     CHAPTERS,
     MORE_OPTIONS,
+    SLEEP_TIMER,
 }

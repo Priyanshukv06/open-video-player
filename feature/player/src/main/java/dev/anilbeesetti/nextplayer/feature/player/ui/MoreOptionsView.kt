@@ -46,6 +46,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoContent
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.feature.player.AbLoop
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerTopAction
 
 @Composable
@@ -58,6 +59,9 @@ fun BoxScope.MoreOptionsView(
     onRename: (() -> Unit)?,
     onInfo: (() -> Unit)?,
     onDismissInfo: () -> Unit,
+    sleepTimerActive: Boolean = false,
+    abLoop: AbLoop = AbLoop(),
+    onAbRepeatClick: () -> Unit = {},
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
     val inputModeManager = LocalInputModeManager.current
@@ -118,6 +122,9 @@ fun BoxScope.MoreOptionsView(
                         onShare = onShare,
                         onRename = onRename,
                         onInfo = onInfo,
+                        sleepTimerActive = sleepTimerActive,
+                        abLoop = abLoop,
+                        onAbRepeatClick = onAbRepeatClick,
                     )
                 }
             }
@@ -133,6 +140,9 @@ private fun MoreOptionsButtons(
     onShare: (() -> Unit)?,
     onRename: (() -> Unit)?,
     onInfo: (() -> Unit)?,
+    sleepTimerActive: Boolean,
+    abLoop: AbLoop,
+    onAbRepeatClick: () -> Unit,
 ) {
     val trackOptions = PlayerTopAction.entries.drop(inlineActionCount)
     val minColumnWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -179,6 +189,28 @@ private fun MoreOptionsButtons(
                     label = stringResource(R.string.info),
                     painter = rememberVectorPainter(NextIcons.Info),
                     onClick = onInfo,
+                )
+            }
+            item(key = R.string.sleep_timer) {
+                MoreOptionButton(
+                    label = stringResource(
+                        if (sleepTimerActive) R.string.sleep_timer_on else R.string.sleep_timer,
+                    ),
+                    painter = rememberVectorPainter(NextIcons.Timer),
+                    onClick = { onOptionClick(OverlayView.SLEEP_TIMER) },
+                )
+            }
+            item(key = R.string.ab_repeat) {
+                MoreOptionButton(
+                    label = stringResource(
+                        when {
+                            abLoop.startMs == null -> R.string.ab_repeat
+                            abLoop.endMs == null -> R.string.ab_repeat_set_b
+                            else -> R.string.ab_repeat_stop
+                        },
+                    ),
+                    painter = rememberVectorPainter(NextIcons.Loop),
+                    onClick = onAbRepeatClick,
                 )
             }
         }

@@ -50,7 +50,9 @@ import dev.anilbeesetti.nextplayer.feature.player.service.addAudioTrack
 import dev.anilbeesetti.nextplayer.feature.player.service.addSubtitleTrack
 import dev.anilbeesetti.nextplayer.feature.player.service.decoderServiceState
 import dev.anilbeesetti.nextplayer.feature.player.service.retainPlaybackUriPermissions
+import dev.anilbeesetti.nextplayer.feature.player.service.setAbLoop
 import dev.anilbeesetti.nextplayer.feature.player.service.setAudioDecoderMode
+import dev.anilbeesetti.nextplayer.feature.player.service.setSleepTimer
 import dev.anilbeesetti.nextplayer.feature.player.service.setVideoDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.startBackgroundPlayback
 import dev.anilbeesetti.nextplayer.feature.player.service.stopPlayerSession
@@ -324,6 +326,13 @@ class PlayerActivity : ComponentActivity() {
         },
         tryDecoderFallback = { lifecycleScope.launch { mediaController?.tryDecoderFallback() } },
         requestRename = ::requestVideoRename,
+        setSleepTimer = { minutes -> mediaController?.setSleepTimer(minutes = minutes) },
+        setAbLoop = { startMs, endMs ->
+            mediaController?.setAbLoop(
+                startMs = startMs,
+                endMs = endMs,
+            )
+        },
     )
 
     private fun requestVideoRename() {

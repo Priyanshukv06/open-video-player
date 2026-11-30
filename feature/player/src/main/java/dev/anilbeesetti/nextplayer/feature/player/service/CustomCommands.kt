@@ -30,6 +30,8 @@ enum class CustomCommands(val customAction: String) {
     SET_VIDEO_DECODER_MODE(customAction = "SET_VIDEO_DECODER_MODE"),
     SET_AUDIO_DECODER_MODE(customAction = "SET_AUDIO_DECODER_MODE"),
     TRY_DECODER_FALLBACK(customAction = "TRY_DECODER_FALLBACK"),
+    SET_SLEEP_TIMER(customAction = "SET_SLEEP_TIMER"),
+    SET_AB_LOOP(customAction = "SET_AB_LOOP"),
     ;
 
     val sessionCommand = SessionCommand(
@@ -63,7 +65,39 @@ enum class CustomCommands(val customAction: String) {
         const val DECODER_RECOVERY_STATUS_KEY = "decoder_recovery_status"
         const val DECODER_RECOVERY_TRACK_TYPE_KEY = "decoder_recovery_track_type"
         const val UNSUPPORTED_DECODER_MODE_KEY = "unsupported_decoder_mode"
+        const val SLEEP_TIMER_MINUTES_KEY = "sleep_timer_minutes"
+        const val AB_LOOP_START_KEY = "ab_loop_start"
+        const val AB_LOOP_END_KEY = "ab_loop_end"
     }
+}
+
+fun MediaController.setSleepTimer(minutes: Int) {
+    sendCustomCommand(
+        CustomCommands.SET_SLEEP_TIMER.sessionCommand,
+        Bundle().apply {
+            putInt(
+                CustomCommands.SLEEP_TIMER_MINUTES_KEY,
+                minutes,
+            )
+        },
+    )
+}
+
+/** Loops between the two positions; pass `C.TIME_UNSET` for both to stop looping. */
+fun MediaController.setAbLoop(startMs: Long, endMs: Long) {
+    sendCustomCommand(
+        CustomCommands.SET_AB_LOOP.sessionCommand,
+        Bundle().apply {
+            putLong(
+                CustomCommands.AB_LOOP_START_KEY,
+                startMs,
+            )
+            putLong(
+                CustomCommands.AB_LOOP_END_KEY,
+                endMs,
+            )
+        },
+    )
 }
 
 suspend fun MediaController.addAudioTrack(uri: Uri): Boolean {

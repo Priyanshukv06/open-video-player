@@ -289,6 +289,27 @@ internal fun MediaPlayerControls(
                 },
                 onVideoContentScaleChanged =
                     videoZoomAndContentScaleState::onVideoContentScaleChanged,
+                sleepTimerMinutes = state.sleepTimerMinutes,
+                sleepTimerEndsAt = state.sleepTimerEndsAt,
+                abLoop = state.abLoop,
+                onSleepTimerSelected = { minutes ->
+                    onAction(PlayerAction.SetSleepTimer(minutes = minutes))
+                    dismissOverlay()
+                },
+                onAbRepeatClick = {
+                    val message = when {
+                        state.abLoop.startMs == null -> R.string.ab_repeat_a_set
+                        state.abLoop.endMs == null -> R.string.ab_repeat_on
+                        else -> R.string.ab_repeat_off
+                    }
+                    onAction(PlayerAction.AbRepeatClick(positionMs = player.currentPosition))
+                    Toast.makeText(
+                        context,
+                        message,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    dismissOverlay()
+                },
             )
         }
     }

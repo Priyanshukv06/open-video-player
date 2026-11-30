@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player
 import android.net.Uri
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.viewModelScope
+import androidx.media3.common.C
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedPlaylistUseCase
@@ -44,6 +45,8 @@ class PlayerViewModel(
         val setAudioDecoderMode: (DecoderMode) -> Unit,
         val tryDecoderFallback: () -> Unit,
         val requestRename: () -> Unit,
+        val setSleepTimer: (minutes: Int) -> Unit = {},
+        val setAbLoop: (startMs: Long, endMs: Long) -> Unit = { _, _ -> },
     )
 
     private val stateInternal = MutableStateFlow(
@@ -108,6 +111,10 @@ class PlayerViewModel(
             is PlayerAction.OnSubtitleOptionEvent -> onSubtitleOptionEvent(action.event)
 
             is PlayerAction.UpdatePlayerPreferences -> updatePlayerPreferences(action.transform)
+
+            is PlayerAction.SetSleepTimer -> setSleepTimer(action.minutes)
+
+            is PlayerAction.AbRepeatClick -> onAbRepeatClick(action.positionMs)
         }
     }
 
@@ -169,6 +176,47 @@ class PlayerViewModel(
         viewModelScope.launch {
             preferencesRepository.updatePlayerPreferences { it.copy(subtitleOffsetY = y) }
         }
+    }
+
+    private fun setSleepTimer(minutes: Int) {
+        output.setSleepTimer(minutes)
+        val endsAt = if (minutes > 0) System.currentTimeMillis() + minutes * 60_000L else null
+        stateInternal.update {
+            it.copy(
+                sleepTimerMinutes = minutes.coerceAtLeast(0),
+                sleepTimerEndsAt = endsAt,
+            )
+        }
+    }
+
+    // First tap marks A, second marks B and starts looping, third tap stops.
+    private fun onAbRepeatClick(positionMs: Long) {
+        val loop = stateInternal.value.abLoop
+        val next = when {
+            loop.startMs == null -> AbLoop(startMs = positionMs)
+
+            loop.endMs == null && positionMs > loop.startMs + MIN_AB_LOOP_MS ->
+                AbLoop(
+                    startMs = loop.startMs,
+                    endMs = positionMs,
+                )
+
+            loop.endMs == null -> loop
+
+            else -> AbLoop()
+        }
+        if (next.endMs != null && next.startMs != null) {
+            output.setAbLoop(
+                next.startMs,
+                next.endMs,
+            )
+        } else if (loop.endMs != null) {
+            output.setAbLoop(
+                C.TIME_UNSET,
+                C.TIME_UNSET,
+            )
+        }
+        stateInternal.update { it.copy(abLoop = next) }
     }
 
     private fun updatePlayerPreferences(transform: (PlayerPreferences) -> PlayerPreferences) {
@@ -259,7 +307,15 @@ data class PlayerUiState(
     // shortcut: titles update only in the player UI until the session supports metadata-only edits.
     val renamedVideoTitles: Map<Uri, String> = emptyMap(),
     val mediaInfo: MediaInfo? = null,
+    val sleepTimerMinutes: Int = 0,
+    val sleepTimerEndsAt: Long? = null,
+    val abLoop: AbLoop = AbLoop(),
 )
+
+/** A-B repeat points in milliseconds; looping runs once both are set. */
+data class AbLoop(val startMs: Long? = null, val endMs: Long? = null)
+
+private const val MIN_AB_LOOP_MS = 500L
 
 sealed interface PlayerAction {
     data object NavigateUp : PlayerAction
@@ -282,4 +338,6 @@ sealed interface PlayerAction {
     data class OnSubtitleOptionEvent(val event: SubtitleOptionsEvent) : PlayerAction
     data class UpdatePlayerPreferences(val transform: (PlayerPreferences) -> PlayerPreferences) :
         PlayerAction
+    data class SetSleepTimer(val minutes: Int) : PlayerAction
+    data class AbRepeatClick(val positionMs: Long) : PlayerAction
 }
