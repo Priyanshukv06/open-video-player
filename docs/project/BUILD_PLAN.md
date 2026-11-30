@@ -15,6 +15,8 @@ Design: [DESIGN.md](DESIGN.md). Research: [RESEARCH.md](RESEARCH.md).
 | D4 | OpenSubtitles API key (you create a free account and an "API consumer") | open, needed by 3.1 |
 | D5 | Permission to edit `fastlane/` (F-Droid reads app name, descriptions and screenshots from it; the repo rules forbid edits without your OK) | open, needed by 4.5 |
 | D6 | Kotlin packages stay `dev.anilbeesetti.nextplayer`; only the app id and name change, so upstream fixes keep merging cleanly | decided |
+| D7 | Play YouTube links through NewPipeExtractor (GPL-3.0, used by NewPipe). Against YouTube's terms, so it rules out the Play Store while it ships; breaks whenever YouTube changes and needs library updates; F-Droid tags the app "NonFreeNet" | open, needed by P.4 |
+| D8 | Direction for the UI polish (which screens, which look) | open, needed by P.5 |
 
 ## Rules that keep us on schedule
 
@@ -221,6 +223,18 @@ Status: **done**, **doing**, **next**, or **blocked** (by a decision).
 | 0.10 | Create the GitHub repo and push | D1, 0.4 | public repo that credits Next Player | done: [Priyanshukv06/open-video-player](https://github.com/Priyanshukv06/open-video-player). Push protection flagged a documentation example token in an old upstream commit (vendored Ruby gem); bypassed as a false positive |
 | 0.11 | CI for our repo: keep build, test and lint; turn off upstream-only publishing and version-bump jobs | 0.10 | green run on GitHub | done: build, unit tests, lint and instrumentation tests (API 35) pass on GitHub; publish and version-bump jobs run only upstream; upstream's funding links removed; manual run button added |
 | 0.12 | Release signing key, backed up twice, stored as GitHub secrets | 0.10 | CI produces a signed test APK | |
+
+### From phone testing (30 Nov 2026, Xiaomi 14 Civi, Android 16)
+
+| ID | Task | Needs | Done when | Status |
+|---|---|---|---|---|
+| P.1 | Two SRT cues shown at once were painted on top of each other | | they show as two lines | done: stacked, newest on top (`SubtitleCuesTest`); phone check pending |
+| P.2 | ASS/SSA rendered by libass lost every space between words | | words keep their spaces | worked around: ASS/SSA now uses Media3's text renderer by default; Settings, Subtitle, "Advanced ASS styling" switches libass back on. The root cause (libass font fallback in NextLib) is still open and should be reported upstream |
+| P.3 | Subtitle style controls in the player | | size, colour, outline/shadow, background and bold change live | done; phone check pending |
+| P.4 | Play YouTube links pasted into Network Stream | D7 | a pasted YouTube link plays with quality choice | proposed |
+| P.5 | UI polish pass | D8 | | waiting for direction |
+
+The test clips for these are `subtitle_layout_*` in the sample set (two-line cue, Hindi, wrapping line, overlapping cues).
 
 ### M1 Daily driver, v0.1
 
