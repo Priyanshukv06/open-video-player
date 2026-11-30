@@ -98,4 +98,35 @@ $bmp.Save((Join-Path $bannerDir 'tv_banner.png'), [System.Drawing.Imaging.ImageF
 $font.Dispose(); $brush.Dispose(); $g.Dispose(); $bmp.Dispose()
 
 Save-Icon 512 $false (Join-Path $repo 'docs\project\logo-512.png')
+
+# F-Droid / store listing graphics (fastlane metadata).
+$listing = Join-Path $repo 'fastlane\metadata\android\en-US\images'
+Save-Icon 512 $false (Join-Path $listing 'icon.png')
+# Largest font (up to $start px) whose rendering of $text fits in $maxWidth.
+function Fit-Font($g, [string]$text, [string]$family, [float]$start, [float]$maxWidth) {
+    for ($size = $start; $size -gt 8; $size -= 2) {
+        $font = [System.Drawing.Font]::new($family, $size, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+        if ($g.MeasureString($text, $font).Width -le $maxWidth) { return $font }
+        $font.Dispose()
+    }
+    return [System.Drawing.Font]::new($family, 8, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+}
+function Save-Banner([int]$width, [int]$height, [string]$tagline, [string]$file) {
+    $bmp, $g = New-Canvas $width $height
+    $brush = New-Gradient 0 0 $width $height
+    $g.FillRectangle($brush, 0, 0, $width, $height)
+    Draw-Mark $g ($height * 0.42) ($height / 2) ($height / 108 * 0.62)
+    $left = $height * 0.82
+    $room = $width - $left - $width * 0.05
+    $titleFont = Fit-Font $g 'Open Video Player' 'Segoe UI Semibold' ($height * 0.13) $room
+    $tagFont = Fit-Font $g $tagline 'Segoe UI' ($height * 0.06) $room
+    $titleHeight = $g.MeasureString('Open Video Player', $titleFont).Height
+    $top = $height / 2 - $titleHeight * 0.75
+    $g.DrawString('Open Video Player', $titleFont, [System.Drawing.Brushes]::White, [float]$left, [float]$top)
+    $g.DrawString($tagline, $tagFont, [System.Drawing.Brushes]::White, [float]($left + 3), [float]($top + $titleHeight * 0.95))
+    $bmp.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
+    $titleFont.Dispose(); $tagFont.Dispose(); $brush.Dispose(); $g.Dispose(); $bmp.Dispose()
+}
+Save-Banner 1024 500 'No ads. Every format. Great subtitles.' (Join-Path $listing 'featureGraphic.png')
+Save-Banner 1280 720 'No ads. Every format. Great subtitles.' (Join-Path $listing 'tvBanner.png')
 Write-Output 'ICONS DONE'

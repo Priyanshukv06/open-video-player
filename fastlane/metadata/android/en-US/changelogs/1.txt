@@ -1,0 +1,4 @@
+First preview of Open Video Player:
+* New name and logo
+* Subtitles no longer lose the spaces between words or draw two lines on top of each other
+* Style subtitles from the player: size, colour, outline, background, bold
