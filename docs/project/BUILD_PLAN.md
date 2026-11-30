@@ -9,7 +9,7 @@ Design: [DESIGN.md](DESIGN.md). Research: [RESEARCH.md](RESEARCH.md).
 | ID | Decision | Status |
 |---|---|---|
 | D0 | Build on Next Player, keep its history, `upstream` remote | decided 30 Nov 2026 |
-| D1 | Final app name and package id | **open**. Working values: name "Video Player", id `io.github.priyanshukv06.player`. The id becomes permanent at the first public release |
+| D1 | App name and package id | decided 30 Nov 2026: "Open Video Player", id `io.github.priyanshukv06.player`, repo [Priyanshukv06/open-video-player](https://github.com/Priyanshukv06/open-video-player) |
 | D2 | Engines: Media3 + mpv | proposed, assumed OK |
 | D3 | Release channels | decided: GitHub Releases and F-Droid (IzzyOnDroid first, then the official F-Droid repo). No Play Store for now |
 | D4 | OpenSubtitles API key (you create a free account and an "API consumer") | open, needed by 3.1 |
@@ -218,8 +218,8 @@ Status: **done**, **doing**, **next**, or **blocked** (by a decision).
 | 0.7 | Smoke test: library opens, MP4 with SRT plays | 0.4, 0.5, 0.6 | checked on the test emulator | done: library lists the samples, MP4 and MKV play, WMV fails in Media3 as expected, no crashes. Screenshots of app screens come out black on this test image, so checks read the UI tree |
 | 0.8 | Native library report: ABIs and 16 KB page alignment of NextLib and the libmpv candidates | 0.3 | report in `docs/project/` | done: [NATIVE_LIBS.md](NATIVE_LIBS.md). All pass; FFmpeg is packaged twice, which task 2.1 must solve |
 | 0.9 | Baseline: `test` and `ktlintCheck` on the unchanged code | 0.3 | pass, or known upstream failures listed | done: `ktlintCheck` passes. 6 tests fail on Windows only, because they build Unix paths with `java.io.File` (`GetFolderTreeMediaUseCaseTest` x4, `M3UParserTest.readsAbsoluteFileUri`, `PlaylistDetailViewModelTest.fileRefreshReplacesItemsAndPreservesSavedName`). Linux CI is the reference |
-| 0.10 | Create the GitHub repo and push | D1, 0.4 | public repo that credits Next Player | blocked (D1) |
-| 0.11 | CI for our repo: keep build, test and lint; turn off upstream-only publishing and version-bump jobs | 0.10 | green run on GitHub | |
+| 0.10 | Create the GitHub repo and push | D1, 0.4 | public repo that credits Next Player | doing |
+| 0.11 | CI for our repo: keep build, test and lint; turn off upstream-only publishing and version-bump jobs | 0.10 | green run on GitHub | doing: publish and version-bump jobs now run only in the upstream repo; upstream's funding links removed |
 | 0.12 | Release signing key, backed up twice, stored as GitHub secrets | 0.10 | CI produces a signed test APK | |
 
 ### M1 Daily driver, v0.1

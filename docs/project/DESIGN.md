@@ -14,7 +14,7 @@ An ad-free, tracker-free video player for Android 7.0 and newer (phones, tablets
 
 Next Player already covers about half of the target list, on the stack we'd pick anyway (Kotlin, Compose, Material 3, Media3, Koin, Room, DataStore, Coil 3). It has 517 Kotlin files (2.7 MB of source) and is actively maintained. Building on it saves weeks of work.
 
-1. Create a standalone repo `Priyanshukv06/<app-name>` from Next Player's code with its git history, and keep Next Player as an `upstream` remote to cherry-pick fixes. Don't use GitHub's Fork button: forks are left out of GitHub search by default, and commits in a fork don't count on your profile.
+1. Create a standalone repo [`Priyanshukv06/open-video-player`](https://github.com/Priyanshukv06/open-video-player) from Next Player's code with its git history, and keep Next Player as an `upstream` remote to cherry-pick fixes. Don't use GitHub's Fork button: forks are left out of GitHub search by default, and commits in a fork don't count on your profile.
 2. Rename the app (name, applicationId, icon), keep GPL-3.0, and credit Next Player and every other source in the README.
 3. Add the mpv engine, ported from mpvEx and mpv-android, behind an engine interface.
 4. Add the missing MX and XPlayer features, reusing code from VLC, Just Player and mpvKt where it exists.
@@ -248,7 +248,7 @@ Left out on purpose: website video downloader (XPlayer), OTT and micro-dramas (M
 
 **Publishing**
 
-- Repo `github.com/Priyanshukv06/<app-name>`, GPL-3.0, with a README (features, screenshots, downloads, credits), CONTRIBUTING and issue templates.
+- Repo `github.com/Priyanshukv06/open-video-player`, GPL-3.0, with a README (features, screenshots, downloads, credits), CONTRIBUTING and issue templates.
 - GitHub Actions: every push and PR builds, lints and runs unit tests; a `v*` tag builds signed APKs and attaches them to a GitHub Release. The signing keystore lives in repository secrets, as in mpvEx.
 - Channels, in order: GitHub Releases (Obtainium works with them), IzzyOnDroid, F-Droid (stricter, may require building the native libraries from source). No Play Store for now.
 - Translations through Weblate's free hosting for open-source projects.

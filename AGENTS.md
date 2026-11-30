@@ -54,7 +54,7 @@ When an Android skill is available for the task, read and use it before implemen
 
 ### Issue tracker
 
-Issues and specs live in anilbeesetti/nextplayer GitHub Issues.
+Issues and specs live in Priyanshukv06/open-video-player GitHub Issues (this fork), never in the upstream anilbeesetti/nextplayer repo.
 Before tracker work, read `docs/agents/issue-tracker.md`.
 
 ### Triage labels

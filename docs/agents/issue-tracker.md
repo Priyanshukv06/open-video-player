@@ -1,7 +1,8 @@
 # Issue tracker: GitHub
 
-Issues and specs live in https://github.com/anilbeesetti/nextplayer/issues.
-Use the `gh` CLI with `--repo anilbeesetti/nextplayer` for issue operations.
+Issues and specs live in https://github.com/Priyanshukv06/open-video-player/issues.
+Use the `gh` CLI with `--repo Priyanshukv06/open-video-player` for issue operations.
+Never create or edit issues in the upstream repo (anilbeesetti/nextplayer).
 
 ## Conventions
 
