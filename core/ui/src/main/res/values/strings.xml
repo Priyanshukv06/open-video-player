@@ -173,6 +173,23 @@
     <string name="no_supported_decoder">No supported decoder is available for this media.</string>
     <string name="embedded_styles">Embedded styles</string>
     <string name="embedded_styles_desc">Apply the embedded styles that are present in subtitle files, such as ASS and so on</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_timer_on">Sleep timer on</string>
+    <string name="sleep_timer_off">Off</string>
+    <string name="sleep_timer_stops_at">Playback stops at %1$s</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <string name="ab_repeat">A-B repeat</string>
+    <string name="ab_repeat_set_b">Set point B</string>
+    <string name="ab_repeat_stop">Stop A-B</string>
+    <string name="ab_repeat_a_set">Point A set. Tap again at point B.</string>
+    <string name="ab_repeat_on">Repeating from A to B</string>
+    <string name="ab_repeat_off">A-B repeat off</string>
+    <string name="youtube_loading">Loading YouTube video…</string>
+    <string name="youtube_failed">Couldn\'t load this YouTube video: %1$s</string>
+    <string name="no_video_link">No video link found in what was shared</string>
     <string name="native_ass_subtitles">Advanced ASS styling</string>
     <string name="native_ass_subtitles_desc">Render ASS/SSA with libass for karaoke, signs and positioned text. Some phones lose the spaces between words with it. Applies to the next video</string>
     <string name="subtitle_style">Style</string>

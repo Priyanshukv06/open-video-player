@@ -32,6 +32,8 @@ android {
     }
 
     compileOptions {
+        // NewPipe Extractor uses java.time, which Android 7.x lacks.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.toVersion(libs.versions.android.jvm.get().toInt())
         targetCompatibility = JavaVersion.toVersion(libs.versions.android.jvm.get().toInt())
     }
@@ -125,6 +127,10 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.appcompat)
+    // YouTube links
+    implementation(libs.newpipe.extractor)
+    implementation(libs.okhttp)
+    coreLibraryDesugaring(libs.android.desugarJdkLibs)
 
     // Compose
     implementation(platform(libs.androidx.compose.bom))

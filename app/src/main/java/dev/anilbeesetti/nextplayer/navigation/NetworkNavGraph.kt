@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.navigation
 
 import android.content.Context
+import android.content.Intent
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -10,6 +11,8 @@ import dev.anilbeesetti.nextplayer.feature.network.navigation.navigateToNetworkB
 import dev.anilbeesetti.nextplayer.feature.network.navigation.networkBrowseEntry
 import dev.anilbeesetti.nextplayer.feature.network.navigation.networkEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.navigateToSettings
+import dev.anilbeesetti.nextplayer.youtube.YoutubeLinkActivity
+import dev.anilbeesetti.nextplayer.youtube.YoutubeLinks
 
 fun EntryProviderScope<NavKey>.networkNavGraph(context: Context, backStack: NavBackStack<NavKey>) {
     networkEntry(
@@ -17,7 +20,18 @@ fun EntryProviderScope<NavKey>.networkNavGraph(context: Context, backStack: NavB
         onEditConnection = { id -> backStack.navigateToAddConnection(connectionId = id) },
         onOpenConnection = { id -> backStack.navigateToNetworkBrowse(connectionId = id) },
         onSettingsClick = backStack::navigateToSettings,
-        onOpenStream = { uri -> context.startPlayback(uri = uri) },
+        onOpenStream = { uri ->
+            if (YoutubeLinks.isYoutube(uri)) {
+                context.startActivity(
+                    Intent(
+                        context,
+                        YoutubeLinkActivity::class.java,
+                    ).setData(uri),
+                )
+            } else {
+                context.startPlayback(uri = uri)
+            }
+        },
     )
 
     addConnectionEntry(
