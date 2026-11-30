@@ -230,6 +230,13 @@ private fun SubtitlePreferencesScreenContent(
                     isChecked = state.preferences.applyEmbeddedStyles,
                     onClick = { onAction(SubtitlePreferencesUiEvent.ToggleApplyEmbeddedStyles) },
                 )
+                PreferenceSwitch(
+                    title = stringResource(R.string.native_ass_subtitles),
+                    description = stringResource(R.string.native_ass_subtitles_desc),
+                    icon = NextIcons.Style,
+                    isChecked = state.preferences.useNativeAssSubtitles,
+                    onClick = { onAction(SubtitlePreferencesUiEvent.ToggleNativeAssSubtitles) },
+                )
                 ClickablePreferenceItem(
                     title = stringResource(id = R.string.reset_subtitle_position),
                     description = stringResource(id = R.string.reset_subtitle_position_desc),

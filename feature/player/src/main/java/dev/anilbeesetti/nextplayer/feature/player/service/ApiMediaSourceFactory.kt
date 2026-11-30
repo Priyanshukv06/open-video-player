@@ -26,6 +26,8 @@ import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withFfmpegSubtitles
 internal class ApiMediaSourceFactory(
     private val context: Context,
     private val dataSourceFactory: DataSource.Factory,
+    // Read for every item so a settings change applies to the next video.
+    private val useNativeAssSubtitles: () -> Boolean = { true },
 ) : MediaSource.Factory by DefaultMediaSourceFactory(
     context,
 ).setDataSourceFactory(dataSourceFactory) {
@@ -36,6 +38,12 @@ internal class ApiMediaSourceFactory(
         )
         if (mediaItem.usesFfmpegExtractor) {
             return FfmpegMediaSourceFactory(sources).createMediaSource(mediaItem)
+        }
+        if (!useNativeAssSubtitles()) {
+            // Media3's own parsers turn ASS/SSA into styleable text and still handle PGS, VobSub and DVB.
+            return DefaultMediaSourceFactory(context)
+                .setDataSourceFactory(sources)
+                .createMediaSource(mediaItem)
         }
         return DefaultMediaSourceFactory(
             context,

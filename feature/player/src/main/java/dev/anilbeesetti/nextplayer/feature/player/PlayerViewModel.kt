@@ -106,6 +106,8 @@ class PlayerViewModel(
             is PlayerAction.OnVideoZoomEvent -> onVideoZoomEvent(action.event)
 
             is PlayerAction.OnSubtitleOptionEvent -> onSubtitleOptionEvent(action.event)
+
+            is PlayerAction.UpdatePlayerPreferences -> updatePlayerPreferences(action.transform)
         }
     }
 
@@ -166,6 +168,12 @@ class PlayerViewModel(
     private fun updateSubtitleOffset(y: Float) {
         viewModelScope.launch {
             preferencesRepository.updatePlayerPreferences { it.copy(subtitleOffsetY = y) }
+        }
+    }
+
+    private fun updatePlayerPreferences(transform: (PlayerPreferences) -> PlayerPreferences) {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences { transform(it) }
         }
     }
 
@@ -272,4 +280,6 @@ sealed interface PlayerAction {
     data object ToggleTimeDisplay : PlayerAction
     data class OnVideoZoomEvent(val event: VideoZoomEvent) : PlayerAction
     data class OnSubtitleOptionEvent(val event: SubtitleOptionsEvent) : PlayerAction
+    data class UpdatePlayerPreferences(val transform: (PlayerPreferences) -> PlayerPreferences) :
+        PlayerAction
 }

@@ -1015,6 +1015,7 @@ class PlayerService : MediaSessionService() {
                     ApiMediaSourceFactory(
                         applicationContext,
                         dataSourceFactory,
+                        useNativeAssSubtitles = { playerPreferences.useNativeAssSubtitles },
                     ),
                 ),
             )

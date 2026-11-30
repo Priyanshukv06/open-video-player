@@ -198,6 +198,8 @@ internal fun MediaPlayerContent(
                     useMaterialYouControls = playerPreferences.useMaterialYouControls,
                     controlsVisible = controlsVisibilityState.controlsVisible &&
                         !controlsVisibilityState.controlsLocked,
+                    textColor = playerPreferences.subtitleTextColor,
+                    edgeStyle = playerPreferences.subtitleEdgeStyle,
                 ),
             )
             if (volumeAndBrightnessGestureState != null) {

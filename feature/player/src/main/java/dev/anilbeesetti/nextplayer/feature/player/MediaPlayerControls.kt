@@ -233,6 +233,8 @@ internal fun MediaPlayerControls(
 
             OverlayShowView(
                 player = player,
+                playerPreferences = playerPreferences,
+                onPlayerPreferencesChange = { onAction(PlayerAction.UpdatePlayerPreferences(it)) },
                 overlayView = overlayView,
                 chapters = chaptersState.chapters,
                 currentChapterIndex = chaptersState.currentChapterIndex,

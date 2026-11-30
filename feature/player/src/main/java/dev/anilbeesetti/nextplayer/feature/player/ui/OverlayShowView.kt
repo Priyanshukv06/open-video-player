@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.media3.common.Player
 import androidx.media3.extractor.metadata.Chapter
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
+import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.feature.player.extensions.noRippleClickable
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
@@ -17,6 +18,8 @@ import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
 @Composable
 fun BoxScope.OverlayShowView(
     player: Player,
+    playerPreferences: PlayerPreferences,
+    onPlayerPreferencesChange: ((PlayerPreferences) -> PlayerPreferences) -> Unit,
     overlayView: OverlayView?,
     videoDecoderMode: DecoderMode?,
     audioDecoderMode: DecoderMode?,
@@ -70,6 +73,8 @@ fun BoxScope.OverlayShowView(
     SubtitleSelectorView(
         show = overlayView == OverlayView.SUBTITLE_SELECTOR,
         player = player,
+        preferences = playerPreferences,
+        onPreferencesChange = onPlayerPreferencesChange,
         onSelectSubtitleClick = onSelectSubtitleClick,
         onEvent = onSubtitleOptionEvent,
         onDismiss = onDismiss,

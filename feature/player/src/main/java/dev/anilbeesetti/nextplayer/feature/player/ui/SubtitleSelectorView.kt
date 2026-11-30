@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getName
@@ -55,6 +56,8 @@ fun BoxScope.SubtitleSelectorView(
     modifier: Modifier = Modifier,
     show: Boolean,
     player: Player,
+    preferences: PlayerPreferences,
+    onPreferencesChange: ((PlayerPreferences) -> PlayerPreferences) -> Unit,
     onSelectSubtitleClick: () -> Unit,
     onEvent: (SubtitleOptionsEvent) -> Unit = {},
     onDismiss: () -> Unit,
@@ -118,6 +121,11 @@ fun BoxScope.SubtitleSelectorView(
             SpeedInput(
                 value = subtitleOptionsState.speedMultiplier,
                 onValueChange = { subtitleOptionsState.setSpeed(speed = it) },
+            )
+            Spacer(modifier = Modifier.size(24.dp))
+            SubtitleStyleOptions(
+                preferences = preferences,
+                onChange = onPreferencesChange,
             )
         }
     }

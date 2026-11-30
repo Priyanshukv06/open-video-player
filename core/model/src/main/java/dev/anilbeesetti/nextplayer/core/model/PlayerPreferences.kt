@@ -62,6 +62,11 @@ data class PlayerPreferences(
     val applyEmbeddedStyles: Boolean = true,
     // Vertical distance from the default subtitle spot, as a fraction of the player height.
     val subtitleOffsetY: Float = 0f,
+    val subtitleTextColor: SubtitleColor = SubtitleColor.WHITE,
+    val subtitleEdgeStyle: SubtitleEdgeStyle = SubtitleEdgeStyle.OUTLINE,
+    // libass renders ASS/SSA with full styling but drops the spaces between words on some
+    // devices (seen on Xiaomi HyperOS), so the plain text renderer is the default.
+    val useNativeAssSubtitles: Boolean = false,
 ) {
 
     companion object {

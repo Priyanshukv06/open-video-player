@@ -35,6 +35,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.SubtitleView
 import dev.anilbeesetti.nextplayer.core.model.Font
+import dev.anilbeesetti.nextplayer.core.model.SubtitleColor
+import dev.anilbeesetti.nextplayer.core.model.SubtitleEdgeStyle
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
 import dev.anilbeesetti.nextplayer.feature.player.extensions.toTypeface
 import dev.anilbeesetti.nextplayer.feature.player.state.CuesState
@@ -141,7 +143,7 @@ fun SubtitleView(
                 ),
             )
             subtitleView.setApplyEmbeddedStyles(configuration.applyEmbeddedStyles)
-            subtitleView.setCues(displayedCues)
+            subtitleView.setCues(displayedCues?.let(::stackDefaultPositionCues))
             if (isInPictureInPictureMode) {
                 subtitleView.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION)
             } else {
@@ -227,11 +229,15 @@ private fun createCaptionStyle(
         CaptionStyleCompat.createFromCaptionStyle(captioningManager.userStyle)
     } else {
         CaptionStyleCompat(
-            android.graphics.Color.WHITE,
+            configuration.textColor.argb.toInt(),
             android.graphics.Color.BLACK.takeIf { configuration.showBackground }
                 ?: android.graphics.Color.TRANSPARENT,
             android.graphics.Color.TRANSPARENT,
-            CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW,
+            when (configuration.edgeStyle) {
+                SubtitleEdgeStyle.OUTLINE -> CaptionStyleCompat.EDGE_TYPE_OUTLINE
+                SubtitleEdgeStyle.DROP_SHADOW -> CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW
+                SubtitleEdgeStyle.NONE -> CaptionStyleCompat.EDGE_TYPE_NONE
+            },
             android.graphics.Color.BLACK,
             Typeface.create(
                 configuration.font.toTypeface(),
@@ -260,4 +266,6 @@ data class SubtitleConfiguration(
     val applyEmbeddedStyles: Boolean,
     val useMaterialYouControls: Boolean,
     val controlsVisible: Boolean,
+    val textColor: SubtitleColor = SubtitleColor.WHITE,
+    val edgeStyle: SubtitleEdgeStyle = SubtitleEdgeStyle.OUTLINE,
 )
