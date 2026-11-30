@@ -13,6 +13,8 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
+import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.feature.player.extensions.switchTrack
 import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
 import dev.anilbeesetti.nextplayer.feature.player.state.CuesState
@@ -23,16 +25,20 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import okio.Buffer
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
 
 /** Exercises the application's real source factories and renderer selection, without a custom load control. */
 @RunWith(AndroidJUnit4::class)
@@ -40,6 +46,23 @@ class FfmpegSubtitlePlaybackTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private var activePlayer: MediaController? = null
+    private val preferences get() = GlobalContext.get().get<PreferencesRepository>()
+    private var originalPreferences: PlayerPreferences? = null
+
+    // This test covers the libass path, which is off by default.
+    @Before
+    fun enableNativeAssSubtitles() {
+        runBlocking {
+            originalPreferences = preferences.playerPreferences.value
+            preferences.updatePlayerPreferences { it.copy(useNativeAssSubtitles = true) }
+        }
+    }
+
+    @After
+    fun restorePreferences() {
+        val original = originalPreferences ?: return
+        runBlocking { preferences.updatePlayerPreferences { original } }
+    }
 
     @Test
     fun nativeAndTextTracksRenderSeekAndReselectThroughPlayerService() {

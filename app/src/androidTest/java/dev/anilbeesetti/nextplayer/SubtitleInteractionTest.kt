@@ -93,6 +93,8 @@ class SubtitleInteractionTest {
                         it.copy(
                             subtitleOffsetY = initialOffset,
                             applyEmbeddedStyles = styles,
+                            // Authored-layout cases need the libass renderer, which is off by default.
+                            useNativeAssSubtitles = true,
                             autoPip = false,
                             controllerAutoHideTimeout = 0,
                             autoBackgroundPlay = false,
