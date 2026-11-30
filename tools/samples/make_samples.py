@@ -95,6 +95,29 @@ def ts_ass(t):
     return f"{cs // 360000}:{cs // 6000 % 60:02}:{cs // 100 % 60:02}.{cs % 100:02}"
 
 
+# Full V4+ field lists, as written by Aegisub and expected by every player (Media3's parser maps
+# fields by these names, so shortened Format lines silently produce empty subtitles).
+ASS_STYLE_FORMAT = ("Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
+                    "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, "
+                    "Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding")
+ASS_EVENT_FORMAT = "Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
+
+
+def ass_style(name, size, colour, bold, outline, alignment, margin_v):
+    return (f"Style: {name},Arial,{size},{colour},&H000000FF,&H00000000,&H80000000,"
+            f"{-1 if bold else 0},0,0,0,100,100,0,0,1,{outline},0,{alignment},10,10,{margin_v},1")
+
+
+def ass_dialogue(start, end, style, text):
+    return f"Dialogue: 0,{ts_ass(start)},{ts_ass(end)},{style},,0,0,0,,{text}"
+
+
+def ass_script(width, height, styles, events):
+    return (f"[Script Info]\nScriptType: v4.00+\nPlayResX: {width}\nPlayResY: {height}\n\n"
+            f"[V4+ Styles]\nFormat: {ASS_STYLE_FORMAT}\n" + "\n".join(styles) + "\n\n"
+            f"[Events]\nFormat: {ASS_EVENT_FORMAT}\n" + "\n".join(events) + "\n")
+
+
 def write_subtitles(out):
     files = []
     srt = "".join(f"{i}\n{ts_srt(a)} --> {ts_srt(b)}\n{text}\n\n" for i, (a, b, text) in enumerate(CUES, 1))
@@ -113,14 +136,13 @@ def write_subtitles(out):
     vtt = "WEBVTT\n\n" + "".join(f"{ts_vtt(a)} --> {ts_vtt(b)}\n{text}\n\n" for a, b, text in CUES)
     (out / "subs.vtt").write_text(vtt, encoding="utf-8")
     files.append(("subs.vtt", "WebVTT"))
-    ass = (
-        "[Script Info]\nScriptType: v4.00+\nPlayResX: 640\nPlayResY: 360\n\n"
-        "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, Bold, Outline, Alignment\n"
-        "Style: Default,Arial,28,&H0000FFFF,&H00000000,1,2,2\n"
-        "Style: Top,Arial,22,&H00FF00FF,&H00000000,0,2,8\n\n"
-        "[Events]\nFormat: Layer, Start, End, Style, Text\n"
-        + "".join(f"Dialogue: 0,{ts_ass(a)},{ts_ass(b)},Default,{text}\n" for a, b, text in CUES)
-        + f"Dialogue: 0,{ts_ass(0.5)},{ts_ass(5.8)},Top,{{\\move(40,40,600,40)}}Moving styled sign\n"
+    events = [ass_dialogue(a, b, "Default", text) for a, b, text in CUES]
+    events.append(ass_dialogue(0.5, 5.8, "Top", "{\\move(40,40,600,40)}Moving styled sign"))
+    ass = ass_script(
+        640, 360,
+        [ass_style("Default", 28, "&H0000FFFF", bold=True, outline=2, alignment=2, margin_v=10),
+         ass_style("Top", 22, "&H00FF00FF", bold=False, outline=2, alignment=8, margin_v=10)],
+        events,
     )
     (out / "subs.ass").write_text(ass, encoding="utf-8")
     files.append(("subs.ass", "ASS with two styles and a \\move animation"))
@@ -143,14 +165,11 @@ def write_layout_set(out, base, force):
     """30 s clip with LAYOUT_CUES as a matching .srt, plus an MKV with the same cues embedded as SRT and ASS."""
     srt = "".join(f"{i}\n{ts_srt(a)} --> {ts_srt(b)}\n{text}\n\n" for i, (a, b, text) in enumerate(LAYOUT_CUES, 1))
     (out / "subtitle_layout.srt").write_text(srt, encoding="utf-8")
-    ass = (
-        "[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\n\n"
-        "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, Bold, Outline, Alignment, MarginV\n"
-        "Style: Default,Arial,48,&H00FFFFFF,&H00000000,0,3,2,40\n\n"
-        "[Events]\nFormat: Layer, Start, End, Style, Text\n"
+    ass = ass_script(
+        1280, 720,
+        [ass_style("Default", 48, "&H00FFFFFF", bold=False, outline=3, alignment=2, margin_v=40)],
+        [ass_dialogue(a, b, "Default", text.replace("\n", "\\N")) for a, b, text in LAYOUT_CUES],
     )
-    for start, end, text in LAYOUT_CUES:
-        ass += "Dialogue: 0,{},{},Default,{}\n".format(ts_ass(start), ts_ass(end), text.replace("\n", "\\N"))
     (out / "subtitle_layout.ass").write_text(ass, encoding="utf-8")
     video = f"testsrc2=size=1280x720:rate=25:duration={LAYOUT_SECONDS}"
     tone = f"sine=frequency=440:sample_rate=48000:duration={LAYOUT_SECONDS}"

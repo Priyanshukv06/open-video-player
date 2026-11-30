@@ -228,9 +228,10 @@ Status: **done**, **doing**, **next**, or **blocked** (by a decision).
 
 | ID | Task | Needs | Done when | Status |
 |---|---|---|---|---|
-| P.1 | Two SRT cues shown at once were painted on top of each other | | they show as two lines | done: stacked, newest on top (`SubtitleCuesTest`); phone check pending |
-| P.2 | ASS/SSA rendered by libass lost every space between words | | words keep their spaces | worked around: ASS/SSA now uses Media3's text renderer by default; Settings, Subtitle, "Advanced ASS styling" switches libass back on. The root cause (libass font fallback in NextLib) is still open and should be reported upstream |
-| P.3 | Subtitle style controls in the player | | size, colour, outline/shadow, background and bold change live | done; phone check pending |
+| P.1 | Two cues shown at once were painted on top of each other (SRT, and ASS lines with the same alignment) | | they show as two lines | done: cues sharing a spot are merged, newest on top for bottom-aligned lines (`SubtitleCuesTest`); checked on the phone |
+| P.2 | ASS/SSA rendered by libass lost every space between words | | words keep their spaces | worked around: ASS/SSA now uses Media3's text renderer by default (checked on the phone); Settings, Subtitle, "Advanced ASS styling" switches libass back on. The root cause (libass font fallback in NextLib) is still open and should be reported upstream |
+| P.3 | Subtitle style controls in the player | | size, colour, outline/shadow, background and bold change live | done |
+| P.6 | Own logo, splash, TV banner; donations go to this fork (UPI `priyanshukv06@ptaxis`, PayPal) | | About screen and GitHub Sponsor button show them | done |
 | P.4 | Play YouTube links pasted into Network Stream | D7 | a pasted YouTube link plays with quality choice | proposed |
 | P.5 | UI polish pass | D8 | | waiting for direction |
 
