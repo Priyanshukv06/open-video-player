@@ -1,7 +1,10 @@
 package dev.anilbeesetti.nextplayer.settings.screens.about
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -69,10 +72,21 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import kotlinx.coroutines.launch
 
 private const val GITHUB_URL = "https://github.com/Priyanshukv06/open-video-player"
-private const val GITHUB_SPONSORS_URL = "https://github.com/sponsors/anilbeesetti"
-private const val KOFI_URL = "https://ko-fi.com/anilbeesetti"
-private const val PAYPAL_URL = "https://paypal.me/AnilBeesetti"
-private const val UPI_ID = "anilbeesetti10@oksbi"
+
+// Donations go to the maintainer of this fork. An empty value hides that option, and the
+// whole Donate section disappears when all of them are empty.
+private const val UPI_ID = ""
+private const val UPI_PAYEE_NAME = "Priyanshu Verma"
+private const val GITHUB_SPONSORS_URL = ""
+private const val KOFI_URL = ""
+private const val PAYPAL_URL = ""
+
+private data class DonationOption(
+    val title: String,
+    val description: String,
+    val icon: ImageVector,
+    val onClick: () -> Unit,
+)
 
 @Composable
 fun AboutPreferencesScreen(viewModel: AboutPreferencesViewModel) {
@@ -138,76 +152,115 @@ private fun AboutPreferencesScreenContent(
                 },
                 onLibrariesClick = { onAction(AboutPreferencesAction.OpenLibraries) },
             )
-            ListSectionTitle(text = stringResource(id = R.string.donate))
-            Column(
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-            ) {
-                ClickablePreferenceItem(
-                    title = stringResource(R.string.github_sponsors),
-                    description = stringResource(
-                        R.string.support_the_developer_on,
-                        stringResource(R.string.github_sponsors),
-                    ),
-                    icon = ImageVector.vectorResource(R.drawable.ic_github),
-                    onClick = {
-                        uriHandler.openUriOrShowToast(
-                            uri = GITHUB_SPONSORS_URL,
-                            context = context,
-                        )
-                    },
-                    isFirstItem = true,
-                )
-                ClickablePreferenceItem(
-                    title = stringResource(R.string.kofi),
-                    description = stringResource(
-                        R.string.support_the_developer_on,
-                        stringResource(R.string.kofi),
-                    ),
-                    icon = ImageVector.vectorResource(R.drawable.ic_kofi),
-                    onClick = {
-                        uriHandler.openUriOrShowToast(
-                            uri = KOFI_URL,
-                            context = context,
-                        )
-                    },
-                )
-                ClickablePreferenceItem(
-                    title = stringResource(R.string.paypal),
-                    description = stringResource(
-                        R.string.support_the_developer_on,
-                        stringResource(R.string.paypal),
-                    ),
-                    icon = ImageVector.vectorResource(R.drawable.ic_paypal),
-                    onClick = {
-                        uriHandler.openUriOrShowToast(
-                            uri = PAYPAL_URL,
-                            context = context,
-                        )
-                    },
-                )
-                ClickablePreferenceItem(
-                    title = stringResource(R.string.upi),
-                    description = UPI_ID,
-                    icon = ImageVector.vectorResource(R.drawable.ic_upi),
-                    onClick = {
-                        scope.launch {
-                            clipboard.setClipEntry(
-                                clipEntry = ClipEntry(
-                                    ClipData.newPlainText(
-                                        "text",
+            val donations = buildList {
+                if (UPI_ID.isNotEmpty()) {
+                    add(
+                        DonationOption(
+                            title = stringResource(R.string.upi),
+                            description = UPI_ID,
+                            icon = ImageVector.vectorResource(R.drawable.ic_upi),
+                            onClick = {
+                                // Open a UPI app (GPay, PhonePe, Paytm...); copy the ID if none is installed.
+                                val payUri = Uri.Builder()
+                                    .scheme("upi")
+                                    .authority("pay")
+                                    .appendQueryParameter(
+                                        "pa",
                                         UPI_ID,
-                                    ),
-                                ),
-                            )
-                            Toast.makeText(
-                                context,
-                                "copied to clipboard",
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        }
-                    },
-                    isLastItem = true,
-                )
+                                    )
+                                    .appendQueryParameter(
+                                        "pn",
+                                        UPI_PAYEE_NAME,
+                                    )
+                                    .appendQueryParameter(
+                                        "tn",
+                                        "Support Open Video Player",
+                                    )
+                                    .appendQueryParameter(
+                                        "cu",
+                                        "INR",
+                                    )
+                                    .build()
+                                try {
+                                    context.startActivity(
+                                        Intent(
+                                            Intent.ACTION_VIEW,
+                                            payUri,
+                                        ),
+                                    )
+                                } catch (_: ActivityNotFoundException) {
+                                    scope.launch {
+                                        clipboard.setClipEntry(
+                                            clipEntry = ClipEntry(
+                                                ClipData.newPlainText(
+                                                    "text",
+                                                    UPI_ID,
+                                                ),
+                                            ),
+                                        )
+                                        Toast.makeText(
+                                            context,
+                                            "copied to clipboard",
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    }
+                                }
+                            },
+                        ),
+                    )
+                }
+                listOf(
+                    Triple(
+                        R.string.github_sponsors,
+                        R.drawable.ic_github,
+                        GITHUB_SPONSORS_URL,
+                    ),
+                    Triple(
+                        R.string.kofi,
+                        R.drawable.ic_kofi,
+                        KOFI_URL,
+                    ),
+                    Triple(
+                        R.string.paypal,
+                        R.drawable.ic_paypal,
+                        PAYPAL_URL,
+                    ),
+                ).filter { (_, _, url) -> url.isNotEmpty() }.forEach { (titleRes, iconRes, url) ->
+                    val name = stringResource(titleRes)
+                    add(
+                        DonationOption(
+                            title = name,
+                            description = stringResource(
+                                R.string.support_the_developer_on,
+                                name,
+                            ),
+                            icon = ImageVector.vectorResource(iconRes),
+                            onClick = {
+                                uriHandler.openUriOrShowToast(
+                                    uri = url,
+                                    context = context,
+                                )
+                            },
+                        ),
+                    )
+                }
+            }
+            if (donations.isNotEmpty()) {
+                ListSectionTitle(text = stringResource(id = R.string.donate))
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                ) {
+                    donations.forEachIndexed { index, option ->
+                        ClickablePreferenceItem(
+                            title = option.title,
+                            description = option.description,
+                            icon = option.icon,
+                            onClick = option.onClick,
+                            isFirstItem = index == 0,
+                            isLastItem = index == donations.lastIndex,
+                        )
+                    }
+                }
             }
         }
     }
