@@ -6,6 +6,8 @@ on:
 
 jobs:
   bump-version-and-open-pr:
+    # Upstream's release automation; never runs in this fork.
+    if: github.repository == 'anilbeesetti/nextplayer'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

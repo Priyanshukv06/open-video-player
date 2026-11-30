@@ -7,6 +7,8 @@ on:
 
 jobs:
   publish:
+    # Upstream's Play Store publishing; never runs in this fork.
+    if: github.repository == 'anilbeesetti/nextplayer'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
