@@ -75,11 +75,12 @@ private const val GITHUB_URL = "https://github.com/Priyanshukv06/open-video-play
 
 // Donations go to the maintainer of this fork. An empty value hides that option, and the
 // whole Donate section disappears when all of them are empty.
-private const val UPI_ID = ""
+private const val UPI_ID = "priyanshukv06@ptaxis"
 private const val UPI_PAYEE_NAME = "Priyanshu Verma"
 private const val GITHUB_SPONSORS_URL = ""
 private const val KOFI_URL = ""
-private const val PAYPAL_URL = ""
+private const val PAYPAL_URL =
+    "https://www.paypal.com/donate/?business=priyanshukv06%40gmail.com&currency_code=USD"
 
 private data class DonationOption(
     val title: String,

@@ -31,6 +31,13 @@ Needs JDK 17 and the Android SDK (compile SDK 37).
 
 APKs are written to `app/build/outputs/apk/`.
 
+## Support the project
+
+Open Video Player is free and has no ads. If it's useful to you, you can support its development:
+
+- UPI: `priyanshukv06@ptaxis`
+- [PayPal](https://www.paypal.com/donate/?business=priyanshukv06%40gmail.com&currency_code=USD)
+
 ## Credits
 
 - [Next Player](https://github.com/anilbeesetti/nextplayer) and [NextLib](https://github.com/anilbeesetti/nextlib) (GPL-3.0), the base of this app
