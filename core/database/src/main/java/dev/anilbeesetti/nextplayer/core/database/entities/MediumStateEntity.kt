@@ -41,4 +41,20 @@ data class MediumStateEntity(
     val subtitleDelayMilliseconds: Long = 0,
     @ColumnInfo(name = "subtitle_speed")
     val subtitleSpeed: Float = 1f,
+    @ColumnInfo(
+        name = "audio_delay",
+        defaultValue = "0",
+    )
+    val audioDelayMilliseconds: Long = 0,
+    @ColumnInfo(name = "ab_loop_start")
+    val abLoopStartMs: Long? = null,
+    @ColumnInfo(name = "ab_loop_end")
+    val abLoopEndMs: Long? = null,
+    /** Engine the user picked for this file, or null to let the app choose. */
+    @ColumnInfo(name = "engine")
+    val engine: String? = null,
+    @ColumnInfo(name = "video_decoder_mode")
+    val videoDecoderMode: String? = null,
+    @ColumnInfo(name = "audio_decoder_mode")
+    val audioDecoderMode: String? = null,
 )

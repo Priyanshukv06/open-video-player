@@ -22,7 +22,7 @@ import dev.anilbeesetti.nextplayer.core.database.entities.PlaylistItemEntity
         PlaylistEntity::class,
         PlaylistItemEntity::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = true,
 )
 abstract class MediaDatabase : RoomDatabase() {
@@ -465,6 +465,25 @@ abstract class MediaDatabase : RoomDatabase() {
                     sql = "CREATE UNIQUE INDEX `index_playlist_item_playlist_id_position` " +
                         "ON `playlist_item` (`playlist_id`, `position`)",
                 )
+            }
+        }
+
+        /** Per-file audio delay, A-B points, engine and decoder choices. */
+        val MIGRATION_14_15 = object : Migration(
+            14,
+            15,
+        ) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf(
+                    "`audio_delay` INTEGER NOT NULL DEFAULT 0",
+                    "`ab_loop_start` INTEGER",
+                    "`ab_loop_end` INTEGER",
+                    "`engine` TEXT",
+                    "`video_decoder_mode` TEXT",
+                    "`audio_decoder_mode` TEXT",
+                ).forEach { column ->
+                    db.execSQL(sql = "ALTER TABLE `media_state` ADD COLUMN $column")
+                }
             }
         }
     }

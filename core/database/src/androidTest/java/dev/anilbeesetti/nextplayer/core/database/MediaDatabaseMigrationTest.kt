@@ -140,6 +140,48 @@ class MediaDatabaseMigrationTest {
     }
 
     @Test
+    fun migrate14To15_keepsStateAndAddsEmptyPerFileChoices() {
+        helper.createDatabase(
+            name = "engine-migration",
+            version = 14,
+        ).apply {
+            execSQL(
+                sql = "INSERT INTO media_state " +
+                    "(uri, playback_position, external_subs, external_audio, " +
+                    "video_scale, subtitle_delay, subtitle_speed) " +
+                    "VALUES ('content://video/one', 4321, '', '', 1, 250, 1)",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(
+            name = "engine-migration",
+            version = 15,
+            validateDroppedTables = true,
+            MediaDatabase.MIGRATION_14_15,
+        ).use { db ->
+            db.query(
+                query = "SELECT playback_position, subtitle_delay, audio_delay, ab_loop_start, " +
+                    "ab_loop_end, engine, video_decoder_mode, audio_decoder_mode FROM media_state",
+            ).use { cursor ->
+                check(cursor.moveToFirst())
+                assertEquals(
+                    4321L,
+                    cursor.getLong(0),
+                )
+                assertEquals(
+                    250L,
+                    cursor.getLong(1),
+                )
+                assertEquals(
+                    0L,
+                    cursor.getLong(2),
+                )
+                (3..7).forEach { column -> assertTrue(cursor.isNull(column)) }
+            }
+        }
+    }
+
+    @Test
     fun migrate12To13_removesVideoSpeedAndPreservesOtherState() {
         helper.createDatabase(
             name = "speed-migration",

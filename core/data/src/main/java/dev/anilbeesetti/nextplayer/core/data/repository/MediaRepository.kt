@@ -4,6 +4,7 @@ import android.net.Uri
 import dev.anilbeesetti.nextplayer.core.data.models.VideoState
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
+import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.core.model.Video
 import kotlinx.coroutines.flow.Flow
 
@@ -67,4 +68,13 @@ interface MediaRepository {
     suspend fun addExternalSubtitleToMedium(uri: String, subtitleUri: Uri)
     suspend fun updateSubtitleDelay(uri: String, delay: Long)
     suspend fun updateSubtitleSpeed(uri: String, speed: Float)
+    suspend fun updateAudioDelay(uri: String, delay: Long)
+
+    /** Saves the A-B repeat points for [uri]; null points clear the loop. */
+    suspend fun updateAbLoop(uri: String, startMs: Long?, endMs: Long?)
+
+    /** Saves the engine the user picked for [uri]; null lets the app choose again. */
+    suspend fun updateEngine(uri: String, engine: PlaybackEngine?)
+    suspend fun updateVideoDecoderMode(uri: String, mode: String?)
+    suspend fun updateAudioDecoderMode(uri: String, mode: String?)
 }

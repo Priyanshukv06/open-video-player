@@ -20,6 +20,7 @@ import dev.anilbeesetti.nextplayer.core.media.network.NetworkUri
 import dev.anilbeesetti.nextplayer.core.media.services.MediaService
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
+import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.core.model.Video
 import io.github.anilbeesetti.nextlib.mediainfo.MediaInfoBuilder
 import java.util.Date
@@ -195,6 +196,31 @@ class LocalMediaRepository(
 
     override suspend fun updateSubtitleSpeed(uri: String, speed: Float) {
         mediumStateDao.update(uri = uri) { it.copy(subtitleSpeed = speed) }
+    }
+
+    override suspend fun updateAudioDelay(uri: String, delay: Long) {
+        mediumStateDao.update(uri = uri) { it.copy(audioDelayMilliseconds = delay) }
+    }
+
+    override suspend fun updateAbLoop(uri: String, startMs: Long?, endMs: Long?) {
+        mediumStateDao.update(uri = uri) {
+            it.copy(
+                abLoopStartMs = startMs,
+                abLoopEndMs = endMs,
+            )
+        }
+    }
+
+    override suspend fun updateEngine(uri: String, engine: PlaybackEngine?) {
+        mediumStateDao.update(uri = uri) { it.copy(engine = engine?.name) }
+    }
+
+    override suspend fun updateVideoDecoderMode(uri: String, mode: String?) {
+        mediumStateDao.update(uri = uri) { it.copy(videoDecoderMode = mode) }
+    }
+
+    override suspend fun updateAudioDecoderMode(uri: String, mode: String?) {
+        mediumStateDao.update(uri = uri) { it.copy(audioDecoderMode = mode) }
     }
 
     private fun Uri.isVaultUri(): Boolean {

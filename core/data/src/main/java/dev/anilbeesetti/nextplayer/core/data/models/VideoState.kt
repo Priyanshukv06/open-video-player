@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.core.data.models
 
 import android.net.Uri
+import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 
 data class VideoState(
     val path: String,
@@ -12,4 +13,10 @@ data class VideoState(
     val videoScale: Float,
     val subtitleDelayMilliseconds: Long,
     val subtitleSpeed: Float,
+    val audioDelayMilliseconds: Long = 0,
+    val abLoopStartMs: Long? = null,
+    val abLoopEndMs: Long? = null,
+    val engine: PlaybackEngine? = null,
+    val videoDecoderMode: String? = null,
+    val audioDecoderMode: String? = null,
 )

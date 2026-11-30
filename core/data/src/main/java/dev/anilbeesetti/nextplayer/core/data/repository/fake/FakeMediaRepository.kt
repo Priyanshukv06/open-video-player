@@ -5,6 +5,7 @@ import dev.anilbeesetti.nextplayer.core.data.models.VideoState
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
+import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.core.model.Video
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,5 +81,20 @@ class FakeMediaRepository : MediaRepository {
     }
 
     override suspend fun updateSubtitleSpeed(uri: String, speed: Float) {
+    }
+
+    override suspend fun updateAudioDelay(uri: String, delay: Long) {
+    }
+
+    override suspend fun updateAbLoop(uri: String, startMs: Long?, endMs: Long?) {
+    }
+
+    override suspend fun updateEngine(uri: String, engine: PlaybackEngine?) {
+    }
+
+    override suspend fun updateVideoDecoderMode(uri: String, mode: String?) {
+    }
+
+    override suspend fun updateAudioDecoderMode(uri: String, mode: String?) {
     }
 }
