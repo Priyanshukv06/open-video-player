@@ -48,5 +48,6 @@ vendor/
 .junie
 docs/*
 !docs/agents/
+!docs/project/
 .superpowers
 .koda
