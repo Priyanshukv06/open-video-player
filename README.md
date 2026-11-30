@@ -13,10 +13,19 @@ A free, open-source video player for Android. No ads, no tracking, no account.
 - **Gestures:** swipe for brightness, volume and seeking, double-tap to skip, hold for 2x speed, pinch to zoom.
 - **Library:** folders, search, thumbnails, history, playlists, and a private vault locked with a PIN or fingerprint.
 - **Network:** play videos from SMB, FTP, SFTP and WebDAV shares, or open HTTP, HLS, DASH and RTSP streams.
+- **YouTube links:** paste a link into Network Stream, or share it from the YouTube app, and it plays here.
+- **Sleep timer and A-B repeat.**
 - **Multitasking:** picture-in-picture and background playback.
 - **Android TV** and keyboard/D-pad support.
 
-Coming next: a second playback engine for every remaining format (WMV, RMVB, Theora), YouTube links, A-B repeat, sleep timer, equalizer, popup player and casting.
+Coming next: a second playback engine for every remaining format (WMV, RMVB, Theora), equalizer, popup player and casting.
+
+## Download
+
+Get the APK for your phone from [Releases](https://github.com/Priyanshukv06/open-video-player/releases): `arm64-v8a` for almost every phone from the last few years, `universal` if unsure.
+
+Releases are signed with this certificate (SHA-256):
+`49:47:04:73:E2:74:F4:AB:75:16:59:78:D6:AE:0F:13:00:7B:53:32:7D:BE:5C:7B:35:11:9B:FD:08:A3:98:25`
 
 ## Building
 

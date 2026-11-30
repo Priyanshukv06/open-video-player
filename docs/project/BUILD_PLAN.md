@@ -12,10 +12,10 @@ Design: [DESIGN.md](DESIGN.md). Research: [RESEARCH.md](RESEARCH.md).
 | D1 | App name and package id | decided 30 Nov 2026: "Open Video Player", id `io.github.priyanshukv06.player`, repo [Priyanshukv06/open-video-player](https://github.com/Priyanshukv06/open-video-player) |
 | D2 | Engines: Media3 + mpv | proposed, assumed OK |
 | D3 | Release channels | decided: GitHub Releases and F-Droid (IzzyOnDroid first, then the official F-Droid repo). No Play Store for now |
-| D4 | OpenSubtitles API key (you create a free account and an "API consumer") | open, needed by 3.1 |
-| D5 | Permission to edit `fastlane/` (F-Droid reads app name, descriptions and screenshots from it; the repo rules forbid edits without your OK) | open, needed by 4.5 |
+| D4 | OpenSubtitles API key (you create a free account and an "API consumer") | open, needed by 3.1 (you approved everything; the key itself has to be created by you) |
+| D5 | Permission to edit `fastlane/` (F-Droid reads app name, descriptions and screenshots from it; the repo rules forbid edits without your OK) | decided: approved; listing text and graphics replaced |
 | D6 | Kotlin packages stay `dev.anilbeesetti.nextplayer`; only the app id and name change, so upstream fixes keep merging cleanly | decided |
-| D7 | Play YouTube links through NewPipeExtractor (GPL-3.0, used by NewPipe). Against YouTube's terms, so it rules out the Play Store while it ships; breaks whenever YouTube changes and needs library updates; F-Droid tags the app "NonFreeNet" | open, needed by P.4 |
+| D7 | Play YouTube links through NewPipeExtractor (GPL-3.0, used by NewPipe). Against YouTube's terms, so it rules out the Play Store while it ships; breaks whenever YouTube changes and needs library updates; F-Droid tags the app "NonFreeNet" | decided: yes |
 | D8 | Direction for the UI polish (which screens, which look) | open, needed by P.5 |
 
 ## Rules that keep us on schedule
@@ -222,7 +222,7 @@ Status: **done**, **doing**, **next**, or **blocked** (by a decision).
 | 0.9 | Baseline: `test` and `ktlintCheck` on the unchanged code | 0.3 | pass, or known upstream failures listed | done: `ktlintCheck` passes. 6 tests fail on Windows only, because they build Unix paths with `java.io.File` (`GetFolderTreeMediaUseCaseTest` x4, `M3UParserTest.readsAbsoluteFileUri`, `PlaylistDetailViewModelTest.fileRefreshReplacesItemsAndPreservesSavedName`). Linux CI is the reference |
 | 0.10 | Create the GitHub repo and push | D1, 0.4 | public repo that credits Next Player | done: [Priyanshukv06/open-video-player](https://github.com/Priyanshukv06/open-video-player). Push protection flagged a documentation example token in an old upstream commit (vendored Ruby gem); bypassed as a false positive |
 | 0.11 | CI for our repo: keep build, test and lint; turn off upstream-only publishing and version-bump jobs | 0.10 | green run on GitHub | done: build, unit tests, lint and instrumentation tests (API 35) pass on GitHub; publish and version-bump jobs run only upstream; upstream's funding links removed; manual run button added |
-| 0.12 | Release signing key, backed up twice, stored as GitHub secrets | 0.10 | CI produces a signed test APK | |
+| 0.12 | Release signing key, backed up twice, stored as GitHub secrets | 0.10 | CI produces a signed test APK | done: key in `Documents\open-video-player-signing` (needs a second backup), secrets set |
 
 ### From phone testing (30 Nov 2026, Xiaomi 14 Civi, Android 16)
 
@@ -232,7 +232,7 @@ Status: **done**, **doing**, **next**, or **blocked** (by a decision).
 | P.2 | ASS/SSA rendered by libass lost every space between words | | words keep their spaces | worked around: ASS/SSA now uses Media3's text renderer by default (checked on the phone); Settings, Subtitle, "Advanced ASS styling" switches libass back on. The root cause (libass font fallback in NextLib) is still open and should be reported upstream |
 | P.3 | Subtitle style controls in the player | | size, colour, outline/shadow, background and bold change live | done |
 | P.6 | Own logo, splash, TV banner; donations go to this fork (UPI `priyanshukv06@ptaxis`, PayPal) | | About screen and GitHub Sponsor button show them | done |
-| P.4 | Play YouTube links pasted into Network Stream | D7 | a pasted YouTube link plays with quality choice | proposed |
+| P.4 | Play YouTube links pasted into Network Stream | D7 | a pasted YouTube link plays with quality choice | done: Network Stream, share from YouTube, browser links; adaptive DASH quality; tested on the emulator |
 | P.5 | UI polish pass | D8 | | waiting for direction |
 
 The test clips for these are `subtitle_layout_*` in the sample set (two-line cue, Hindi, wrapping line, overlapping cues).
@@ -246,12 +246,12 @@ Already in Next Player, so no work: playback through Media3 + NextLib with the H
 | 1.1 | Engine interface (`EngineExtensions`, capabilities) with the Media3 implementation; no behaviour change | 0.7, 0.9 | existing tests pass; subtitle delay and boost go through the interface |
 | 1.2 | Per-file state adds A-B points, audio delay, engine and decoder mode (Room migration) | 1.1 | migration test passes |
 | 1.3 | Audio delay control | 1.2 | delay survives reopening the file |
-| 1.4 | A-B repeat | 1.2 | loop holds within 100 ms on the sample set |
-| 1.5 | Sleep timer (time or end of video) | 0.7 | playback pauses on time, also in background |
+| 1.4 | A-B repeat | 1.2 | loop holds within 100 ms on the sample set (done early in the service; per-file memory waits for 1.2) |
+| 1.5 | Sleep timer (time or end of video) | 0.7 | playback pauses on time, also in background (done: 15 to 120 minutes) |
 | 1.6 | Night mode (dims below system minimum, warm tint) and quick mute | 0.7 | works in player and PiP |
 | 1.7 | Kids lock (blocks touches, optional screen pinning) | 0.7 | child can't leave the player without the unlock gesture |
 | 1.8 | README, credits and licences screen for our app | D1 | every reused project listed |
-| 1.9 | Release workflow: a `v*` tag builds signed per-ABI APKs and publishes a GitHub Release | 0.11, 0.12 | test tag produces a release |
+| 1.9 | Release workflow: a `v*` tag builds signed per-ABI APKs and publishes a GitHub Release | 0.11, 0.12 | test tag produces a release (done: `.github/workflows/release.yaml`) |
 | v0.1 | First public release | 1.3 to 1.9 | |
 | 1.10 | IzzyOnDroid listing request | v0.1 | listed |
 

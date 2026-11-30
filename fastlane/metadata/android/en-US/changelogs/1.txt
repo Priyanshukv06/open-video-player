@@ -1,4 +1,6 @@
 First preview of Open Video Player:
 * New name and logo
+* Play YouTube links: paste one into Network Stream or share it from the YouTube app
+* Sleep timer and A-B repeat in the player's More menu
 * Subtitles no longer lose the spaces between words or draw two lines on top of each other
 * Style subtitles from the player: size, colour, outline, background, bold
