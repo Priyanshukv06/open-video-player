@@ -12,14 +12,11 @@ import org.robolectric.RobolectricTestRunner
 class SubtitleCuesTest {
 
     @Test
-    fun simultaneousDefaultCues_areStackedNewestOnTop() {
-        val first = textCue("First of two cues")
-        val second = textCue("Second cue")
-
-        val result = stackDefaultPositionCues(
+    fun simultaneousSrtCues_areStackedNewestOnTop() {
+        val result = stackOverlappingCues(
             listOf(
-                first,
-                second,
+                textCue("First of two cues"),
+                textCue("Second cue"),
             ),
         )
 
@@ -34,17 +31,63 @@ class SubtitleCuesTest {
     }
 
     @Test
+    fun simultaneousBottomAlignedAssCues_areStackedNewestOnTop() {
+        val result = stackOverlappingCues(
+            listOf(
+                assCue(
+                    "First line",
+                    Cue.ANCHOR_TYPE_END,
+                ),
+                assCue(
+                    "Second line",
+                    Cue.ANCHOR_TYPE_END,
+                ),
+            ),
+        )
+
+        assertEquals(
+            1,
+            result.size,
+        )
+        assertEquals(
+            "Second line\nFirst line",
+            result.single().text.toString(),
+        )
+    }
+
+    @Test
+    fun simultaneousTopAlignedAssCues_keepTheOlderLineOnTop() {
+        val result = stackOverlappingCues(
+            listOf(
+                assCue(
+                    "Older sign",
+                    Cue.ANCHOR_TYPE_START,
+                ),
+                assCue(
+                    "Newer sign",
+                    Cue.ANCHOR_TYPE_START,
+                ),
+            ),
+        )
+
+        assertEquals(
+            "Older sign\nNewer sign",
+            result.single().text.toString(),
+        )
+    }
+
+    @Test
     fun singleCue_isLeftUnchanged() {
         val cues = listOf(textCue("Only line"))
 
         assertSame(
             cues,
-            stackDefaultPositionCues(cues),
+            stackOverlappingCues(cues),
         )
     }
 
     @Test
-    fun positionedCues_keepTheirOwnPlace() {
+    fun cuesInDifferentSpots_keepTheirOwnPlace() {
         val positioned = Cue.Builder()
             .setText("Top sign")
             .setLine(
@@ -55,7 +98,7 @@ class SubtitleCuesTest {
         val dialogueA = textCue("Line A")
         val dialogueB = textCue("Line B")
 
-        val result = stackDefaultPositionCues(
+        val result = stackOverlappingCues(
             listOf(
                 positioned,
                 dialogueA,
@@ -95,9 +138,21 @@ class SubtitleCuesTest {
 
         assertSame(
             cues,
-            stackDefaultPositionCues(cues),
+            stackOverlappingCues(cues),
         )
     }
 
     private fun textCue(text: String): Cue = Cue.Builder().setText(text).build()
+
+    // Media3's SSA parser places every unpositioned line at a fixed fraction for its alignment.
+    private fun assCue(text: String, lineAnchor: Int): Cue = Cue.Builder()
+        .setText(text)
+        .setLine(
+            0.95f,
+            Cue.LINE_TYPE_FRACTION,
+        )
+        .setLineAnchor(lineAnchor)
+        .setPosition(0.5f)
+        .setPositionAnchor(Cue.ANCHOR_TYPE_MIDDLE)
+        .build()
 }

@@ -143,7 +143,7 @@ fun SubtitleView(
                 ),
             )
             subtitleView.setApplyEmbeddedStyles(configuration.applyEmbeddedStyles)
-            subtitleView.setCues(displayedCues?.let(::stackDefaultPositionCues))
+            subtitleView.setCues(displayedCues?.let(::stackOverlappingCues))
             if (isInPictureInPictureMode) {
                 subtitleView.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION)
             } else {
