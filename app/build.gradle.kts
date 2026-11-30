@@ -68,6 +68,17 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // The release key never lives in the repo: CI (and local release builds) pass it in
+        // through these environment variables.
+        System.getenv("RELEASE_KEYSTORE_PATH")?.let { keystorePath ->
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+            buildTypes.getByName("release").signingConfig = getByName("release")
+        }
     }
 
     splits {
