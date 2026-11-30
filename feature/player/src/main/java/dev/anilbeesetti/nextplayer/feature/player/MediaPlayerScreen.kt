@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,8 @@ import dev.anilbeesetti.nextplayer.feature.player.state.rememberTapGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVideoZoomAndContentScaleState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVolumeAndBrightnessGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVolumeState
+import dev.anilbeesetti.nextplayer.feature.player.ui.KidsLockOverlay
+import dev.anilbeesetti.nextplayer.feature.player.ui.NightModeOverlay
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerErrorDialogs
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestures
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerVerticalGestureIndicators
@@ -252,7 +255,22 @@ internal fun MediaPlayerContent(
                 useMaterialYouControls = playerPreferences.useMaterialYouControls,
             )
         }
+        NightModeOverlay(nightMode = state.nightMode)
+        if (state.kidsLockEnabled) {
+            KidsLockOverlay(
+                onUnlock = {
+                    onAction(PlayerAction.SetKidsLock(enabled = false))
+                    Toast.makeText(
+                        context,
+                        R.string.kids_lock_off,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                },
+            )
+        }
     }
+    // Registered after the controls' handler, so it wins while the kids lock is on.
+    BackHandler(enabled = state.kidsLockEnabled) {}
 
     if (api?.suppressErrorMessage != true) {
         PlayerErrorDialogs(

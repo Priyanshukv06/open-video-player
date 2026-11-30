@@ -38,6 +38,9 @@ private const val MEDIA_METADATA_SUBTITLE_SPEED_KEY = "media_metadata_subtitle_s
 private const val MEDIA_METADATA_VIDEO_DECODER_MODE_KEY = "media_metadata_video_decoder_mode"
 private const val MEDIA_METADATA_AUDIO_DECODER_MODE_KEY = "media_metadata_audio_decoder_mode"
 private const val MEDIA_METADATA_FFMPEG_EXTRACTION_KEY = "media_metadata_ffmpeg_extraction"
+private const val MEDIA_METADATA_AUDIO_DELAY_KEY = "media_metadata_audio_delay"
+private const val MEDIA_METADATA_AB_LOOP_START_KEY = "media_metadata_ab_loop_start"
+private const val MEDIA_METADATA_AB_LOOP_END_KEY = "media_metadata_ab_loop_end"
 
 private fun Bundle.setExtras(
     positionMs: Long?,
@@ -49,7 +52,26 @@ private fun Bundle.setExtras(
     videoDecoderMode: DecoderMode? = null,
     audioDecoderMode: DecoderMode? = null,
     ffmpegExtraction: Boolean? = null,
+    audioDelayMilliseconds: Long? = null,
+    abLoopStartMs: Long? = null,
+    abLoopEndMs: Long? = null,
 ) = apply {
+    audioDelayMilliseconds?.let {
+        putLong(
+            MEDIA_METADATA_AUDIO_DELAY_KEY,
+            it,
+        )
+    }
+    if (abLoopStartMs != null && abLoopEndMs != null) {
+        putLong(
+            MEDIA_METADATA_AB_LOOP_START_KEY,
+            abLoopStartMs,
+        )
+        putLong(
+            MEDIA_METADATA_AB_LOOP_END_KEY,
+            abLoopEndMs,
+        )
+    }
     positionMs?.let {
         putLong(
             MEDIA_METADATA_POSITION_KEY,
@@ -116,6 +138,9 @@ fun MediaMetadata.Builder.setExtras(
     videoDecoderMode: DecoderMode? = null,
     audioDecoderMode: DecoderMode? = null,
     ffmpegExtraction: Boolean? = null,
+    audioDelayMilliseconds: Long? = null,
+    abLoopStartMs: Long? = null,
+    abLoopEndMs: Long? = null,
 ): MediaMetadata.Builder = setExtras(
     Bundle().setExtras(
         positionMs = positionMs,
@@ -127,6 +152,9 @@ fun MediaMetadata.Builder.setExtras(
         videoDecoderMode = videoDecoderMode,
         audioDecoderMode = audioDecoderMode,
         ffmpegExtraction = ffmpegExtraction,
+        audioDelayMilliseconds = audioDelayMilliseconds,
+        abLoopStartMs = abLoopStartMs,
+        abLoopEndMs = abLoopEndMs,
     ),
 )
 
@@ -166,6 +194,43 @@ val MediaMetadata.subtitleSpeed: Float?
             .takeIf { containsKey(MEDIA_METADATA_SUBTITLE_SPEED_KEY) }
     }
 
+val MediaMetadata.audioDelayMilliseconds: Long?
+    get() = extras?.run {
+        getLong(MEDIA_METADATA_AUDIO_DELAY_KEY)
+            .takeIf { containsKey(MEDIA_METADATA_AUDIO_DELAY_KEY) }
+    }
+
+val MediaMetadata.abLoopStartMs: Long?
+    get() = extras?.run {
+        getLong(MEDIA_METADATA_AB_LOOP_START_KEY)
+            .takeIf { containsKey(MEDIA_METADATA_AB_LOOP_START_KEY) }
+    }
+
+val MediaMetadata.abLoopEndMs: Long?
+    get() = extras?.run {
+        getLong(MEDIA_METADATA_AB_LOOP_END_KEY)
+            .takeIf { containsKey(MEDIA_METADATA_AB_LOOP_END_KEY) }
+    }
+
+/** Sets or, with null points, removes the remembered A-B loop. */
+fun MediaItem.withAbLoop(startMs: Long?, endMs: Long?): MediaItem = buildUpon()
+    .setMediaMetadata(
+        mediaMetadata.buildUpon().setExtras(
+            (mediaMetadata.extras?.let(block = ::Bundle) ?: Bundle()).apply {
+                remove(MEDIA_METADATA_AB_LOOP_START_KEY)
+                remove(MEDIA_METADATA_AB_LOOP_END_KEY)
+                setExtras(
+                    positionMs = null,
+                    videoScale = null,
+                    audioTrackIndex = null,
+                    subtitleTrackIndex = null,
+                    abLoopStartMs = startMs,
+                    abLoopEndMs = endMs,
+                )
+            },
+        ).build(),
+    ).build()
+
 val MediaMetadata.videoDecoderMode: DecoderMode?
     get() = extras?.decoderMode(key = MEDIA_METADATA_VIDEO_DECODER_MODE_KEY)
 
@@ -183,6 +248,7 @@ fun MediaItem.copy(
     videoDecoderMode: DecoderMode? = this.mediaMetadata.videoDecoderMode,
     audioDecoderMode: DecoderMode? = this.mediaMetadata.audioDecoderMode,
     ffmpegExtraction: Boolean = this.mediaMetadata.ffmpegExtraction,
+    audioDelayMilliseconds: Long? = this.mediaMetadata.audioDelayMilliseconds,
 ): MediaItem = buildUpon().setMediaMetadata(
     mediaMetadata.buildUpon()
         .setDurationMs(durationMs)
@@ -197,6 +263,7 @@ fun MediaItem.copy(
                 videoDecoderMode = videoDecoderMode,
                 audioDecoderMode = audioDecoderMode,
                 ffmpegExtraction = ffmpegExtraction,
+                audioDelayMilliseconds = audioDelayMilliseconds,
             ),
         ).build(),
 ).build()

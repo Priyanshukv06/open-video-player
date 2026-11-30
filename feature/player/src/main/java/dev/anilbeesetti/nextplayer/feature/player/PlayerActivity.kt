@@ -333,6 +333,10 @@ class PlayerActivity : ComponentActivity() {
                 endMs = endMs,
             )
         },
+        // Screen pinning keeps a child from leaving with Home or Recents; Android asks to confirm.
+        setScreenPinned = { pinned ->
+            runCatching { if (pinned) startLockTask() else stopLockTask() }
+        },
     )
 
     private fun requestVideoRename() {

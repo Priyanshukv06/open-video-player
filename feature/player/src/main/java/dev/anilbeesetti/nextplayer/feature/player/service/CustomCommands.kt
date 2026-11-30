@@ -2,9 +2,11 @@ package dev.anilbeesetti.nextplayer.feature.player.service
 
 import android.net.Uri
 import android.os.Bundle
+import androidx.media3.common.C
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
+import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderRecoveryState
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderRecoveryStatus
@@ -32,6 +34,8 @@ enum class CustomCommands(val customAction: String) {
     TRY_DECODER_FALLBACK(customAction = "TRY_DECODER_FALLBACK"),
     SET_SLEEP_TIMER(customAction = "SET_SLEEP_TIMER"),
     SET_AB_LOOP(customAction = "SET_AB_LOOP"),
+    GET_AUDIO_DELAY(customAction = "GET_AUDIO_DELAY"),
+    SET_AUDIO_DELAY(customAction = "SET_AUDIO_DELAY"),
     ;
 
     val sessionCommand = SessionCommand(
@@ -68,6 +72,8 @@ enum class CustomCommands(val customAction: String) {
         const val SLEEP_TIMER_MINUTES_KEY = "sleep_timer_minutes"
         const val AB_LOOP_START_KEY = "ab_loop_start"
         const val AB_LOOP_END_KEY = "ab_loop_end"
+        const val AUDIO_DELAY_KEY = "audio_delay"
+        const val ENGINE_KEY = "engine"
     }
 }
 
@@ -211,6 +217,29 @@ suspend fun MediaController.getSubtitleSpeed(): Float {
     )
 }
 
+fun MediaController.setAudioDelayMilliseconds(delayMillis: Long) {
+    sendCustomCommand(
+        CustomCommands.SET_AUDIO_DELAY.sessionCommand,
+        Bundle().apply {
+            putLong(
+                CustomCommands.AUDIO_DELAY_KEY,
+                delayMillis,
+            )
+        },
+    )
+}
+
+suspend fun MediaController.getAudioDelayMilliseconds(): Long {
+    val result = sendCustomCommand(
+        CustomCommands.GET_AUDIO_DELAY.sessionCommand,
+        Bundle.EMPTY,
+    ).await()
+    return result.extras.getLong(
+        CustomCommands.AUDIO_DELAY_KEY,
+        0L,
+    )
+}
+
 fun MediaController.stopPlayerSession() {
     sendCustomCommand(
         CustomCommands.STOP_PLAYER_SESSION.sessionCommand,
@@ -292,6 +321,17 @@ internal fun Bundle.decoderServiceState(): DecoderServiceState {
     return DecoderServiceState(
         videoMode = videoMode,
         audioMode = audioMode,
+        engine = getString(CustomCommands.ENGINE_KEY)
+            ?.let { value -> PlaybackEngine.entries.find { it.name == value } }
+            ?: PlaybackEngine.MEDIA3,
+        abLoopStartMs = getLong(
+            CustomCommands.AB_LOOP_START_KEY,
+            C.TIME_UNSET,
+        ).takeIf { it != C.TIME_UNSET },
+        abLoopEndMs = getLong(
+            CustomCommands.AB_LOOP_END_KEY,
+            C.TIME_UNSET,
+        ).takeIf { it != C.TIME_UNSET },
         recoveryState = DecoderRecoveryState(
             status = status,
             trackType = trackType,

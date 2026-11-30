@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.common.extensions.getFilenameFromUri
@@ -30,6 +31,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudioIndex
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getName
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberAudioDelayState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberTracksState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -42,7 +44,12 @@ fun BoxScope.AudioTrackSelectorView(
     player: Player,
     onSelectAudioClick: () -> Unit,
     onDismiss: () -> Unit,
+    onAudioDelayChanged: (mediaItem: MediaItem, delayMs: Long) -> Unit = { _, _ -> },
 ) {
+    val audioDelayState = rememberAudioDelayState(
+        player = player,
+        onDelayChanged = onAudioDelayChanged,
+    )
     val audioTracksState = rememberTracksState(
         player = player,
         C.TRACK_TYPE_AUDIO,
@@ -101,6 +108,12 @@ fun BoxScope.AudioTrackSelectorView(
                     onDismiss()
                 },
             ) { Text(text = stringResource(R.string.open_audio)) }
+            Spacer(modifier = Modifier.size(16.dp))
+            DelayInput(
+                value = audioDelayState.delayMilliseconds,
+                onValueChange = { audioDelayState.setDelay(delayMillis = it) },
+                title = stringResource(R.string.audio_delay),
+            )
         }
     }
 }

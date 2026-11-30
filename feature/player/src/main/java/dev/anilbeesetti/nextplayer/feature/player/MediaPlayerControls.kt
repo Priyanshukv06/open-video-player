@@ -28,6 +28,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import androidx.media3.common.listen
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.common.extensions.getMediaContentUri
@@ -88,6 +89,18 @@ internal fun MediaPlayerControls(
     )
     var overlayView by remember { mutableStateOf<OverlayView?>(value = null) }
     val mediaInfo = state.mediaInfo.takeIf { overlayView == OverlayView.MORE_OPTIONS }
+    var isMuted by remember(player) { mutableStateOf(player.volume == 0f) }
+    LaunchedEffect(player) {
+        player.listen { events ->
+            if (events.contains(Player.EVENT_VOLUME_CHANGED)) isMuted = volume == 0f
+        }
+    }
+    LaunchedEffect(state.kidsLockEnabled) {
+        if (state.kidsLockEnabled) {
+            overlayView = null
+            controlsVisibilityState.hideControls()
+        }
+    }
     LaunchedEffect(metadataState.mediaId) {
         if (overlayView == OverlayView.CHAPTERS) overlayView = null
     }
@@ -198,7 +211,11 @@ internal fun MediaPlayerControls(
                 positionMs = keyInputState.seekPositionMs,
             )
 
-            if (controlsVisibilityState.controlsVisible && controlsVisibilityState.controlsLocked) {
+            if (state.kidsLockEnabled) {
+                // The kids lock overlay takes every touch; no controls are shown underneath.
+            } else if (controlsVisibilityState.controlsVisible &&
+                controlsVisibilityState.controlsLocked
+            ) {
                 PlayerLockedControls(
                     onUnlockControls = controlsVisibilityState::unlockControls,
                     unlockButtonModifier = Modifier.thenIf(condition = isTv) {
@@ -309,6 +326,42 @@ internal fun MediaPlayerControls(
                         Toast.LENGTH_SHORT,
                     ).show()
                     dismissOverlay()
+                },
+                nightMode = state.nightMode,
+                onNightModeChange = { onAction(PlayerAction.UpdateNightMode(it)) },
+                onSaveNightMode = { onAction(PlayerAction.SaveNightModeLevels) },
+                isMuted = isMuted,
+                onMuteClick = {
+                    val mute = player.volume > 0f
+                    player.volume = if (mute) 0f else 1f
+                    Toast.makeText(
+                        context,
+                        if (mute) R.string.muted else R.string.unmuted,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    dismissOverlay()
+                },
+                onAudioDelayChanged = { item, delay ->
+                    onAction(
+                        PlayerAction.SaveAudioDelay(
+                            uri = item.mediaId,
+                            delayMs = delay,
+                        ),
+                    )
+                },
+                onKidsLock = { pinScreen ->
+                    dismissOverlay()
+                    onAction(
+                        PlayerAction.SetKidsLock(
+                            enabled = true,
+                            pinScreen = pinScreen,
+                        ),
+                    )
+                    Toast.makeText(
+                        context,
+                        R.string.kids_lock_on,
+                        Toast.LENGTH_SHORT,
+                    ).show()
                 },
             )
         }

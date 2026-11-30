@@ -3,10 +3,8 @@ package dev.anilbeesetti.nextplayer.feature.player.service
 import android.app.PendingIntent
 import android.content.ContentResolver
 import android.content.Intent
-import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
 import android.os.Bundle
-import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
@@ -31,7 +29,6 @@ import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.PlayerMessage
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.session.CommandButton
@@ -57,13 +54,17 @@ import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.media.network.NetworkUri
 import dev.anilbeesetti.nextplayer.core.media.network.datasource.NextDataSourceFactory
 import dev.anilbeesetti.nextplayer.core.model.LoopMode
+import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.R
+import dev.anilbeesetti.nextplayer.feature.player.extensions.abLoopEndMs
+import dev.anilbeesetti.nextplayer.feature.player.extensions.abLoopStartMs
 import dev.anilbeesetti.nextplayer.feature.player.extensions.addAdditionalSubtitleConfiguration
 import dev.anilbeesetti.nextplayer.feature.player.extensions.audioDecoderMode
+import dev.anilbeesetti.nextplayer.feature.player.extensions.audioDelayMilliseconds
 import dev.anilbeesetti.nextplayer.feature.player.extensions.audioTrackIndex
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
@@ -81,16 +82,18 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.switchTrack
 import dev.anilbeesetti.nextplayer.feature.player.extensions.uriToSubtitleConfiguration
 import dev.anilbeesetti.nextplayer.feature.player.extensions.videoDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.extensions.videoZoom
+import dev.anilbeesetti.nextplayer.feature.player.extensions.withAbLoop
 import dev.anilbeesetti.nextplayer.feature.player.extensions.withExternalAudio
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderTrackType
 import dev.anilbeesetti.nextplayer.feature.player.model.playerMode
+import dev.anilbeesetti.nextplayer.feature.player.service.engine.AudioDelay
+import dev.anilbeesetti.nextplayer.feature.player.service.engine.DelayedAudioRenderersFactory
+import dev.anilbeesetti.nextplayer.feature.player.service.engine.EngineExtensions
+import dev.anilbeesetti.nextplayer.feature.player.service.engine.Media3EngineExtensions
 import dev.anilbeesetti.nextplayer.feature.player.utils.hasApiPosition
 import dev.anilbeesetti.nextplayer.feature.player.utils.isExplicitPlaylistItem
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager
-import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
-import io.github.anilbeesetti.nextlib.media3ext.renderer.subtitleDelayMilliseconds
-import io.github.anilbeesetti.nextlib.media3ext.renderer.subtitleSpeed
 import io.github.anilbeesetti.nextlib.mediainfo.MediaInfoBuilder
 import java.io.File
 import kotlin.time.Duration.Companion.minutes
@@ -119,7 +122,12 @@ class PlayerService : MediaSessionService() {
             Dispatchers.Main + SupervisorJob(),
     )
     private var sleepTimerJob: Job? = null
-    private var abLoopMessage: PlayerMessage? = null
+    private val audioDelay = AudioDelay()
+    private var media3Extensions: Media3EngineExtensions? = null
+
+    /** Extensions of the engine that plays now. */
+    private var engineExtensions: EngineExtensions? = null
+    private var abLoop: Pair<Long, Long>? = null
 
     /** Pauses playback after [minutes]; zero or less cancels the timer. Lives in the service so it
      * also stops background playback. */
@@ -137,24 +145,74 @@ class PlayerService : MediaSessionService() {
 
     /** Loops the current video between [startMs] and [endMs]; unset values clear the loop. */
     private fun setAbLoop(startMs: Long, endMs: Long) {
-        abLoopMessage?.cancel()
-        abLoopMessage = null
-        val player = mediaSession?.player as? ExoPlayer ?: return
-        if (startMs == C.TIME_UNSET || endMs == C.TIME_UNSET || endMs <= startMs) return
-        val itemIndex = player.currentMediaItemIndex
-        abLoopMessage = player.createMessage { _, _ ->
-            player.seekTo(
-                itemIndex,
-                startMs,
+        val valid = startMs != C.TIME_UNSET && endMs != C.TIME_UNSET && endMs > startMs
+        engineExtensions?.setAbLoop(
+            startMs = if (valid) startMs else C.TIME_UNSET,
+            endMs = if (valid) endMs else C.TIME_UNSET,
+        )
+        abLoop = if (valid) startMs to endMs else null
+        publishPlaybackState()
+    }
+
+    /** Remembers the user's A-B points for the current file. */
+    private fun saveAbLoop() {
+        val player = mediaSession?.player ?: return
+        val item = player.currentMediaItem ?: return
+        val loop = abLoop
+        // Only extras change, so the player keeps playing without a media item transition.
+        player.replaceMediaItem(
+            player.currentMediaItemIndex,
+            item.withAbLoop(
+                startMs = loop?.first,
+                endMs = loop?.second,
+            ),
+        )
+        applicationScope.launch {
+            mediaRepository.updateAbLoop(
+                uri = item.mediaId,
+                startMs = loop?.first,
+                endMs = loop?.second,
             )
         }
-            .setPosition(
-                itemIndex,
-                endMs,
+    }
+
+    /** Remembers a decoder the user picked for the current file. */
+    private fun saveDecoderMode(trackType: DecoderTrackType, mode: DecoderMode) {
+        val uri = mediaSession?.player?.currentMediaItem?.mediaId ?: return
+        val value = mode.takeIf { it != DecoderMode.AUTO }?.name
+        applicationScope.launch {
+            when (trackType) {
+                DecoderTrackType.VIDEO -> mediaRepository.updateVideoDecoderMode(
+                    uri = uri,
+                    mode = value,
+                )
+
+                DecoderTrackType.AUDIO -> mediaRepository.updateAudioDecoderMode(
+                    uri = uri,
+                    mode = value,
+                )
+            }
+        }
+    }
+
+    /** Publishes the engine and A-B loop so the player screen can mirror them. */
+    private fun publishPlaybackState() {
+        val session = mediaSession ?: return
+        val loop = abLoop
+        session.sessionExtras = Bundle(session.sessionExtras).apply {
+            putString(
+                CustomCommands.ENGINE_KEY,
+                engineExtensions?.engine?.name,
             )
-            .setLooper(Looper.getMainLooper())
-            .setDeleteAfterDelivery(false)
-            .send()
+            putLong(
+                CustomCommands.AB_LOOP_START_KEY,
+                loop?.first ?: C.TIME_UNSET,
+            )
+            putLong(
+                CustomCommands.AB_LOOP_END_KEY,
+                loop?.second ?: C.TIME_UNSET,
+            )
+        }
     }
     private val applicationScope: CoroutineScope by inject(named(DiQualifiers.APPLICATION_SCOPE))
     private var mediaSession: MediaSession? = null
@@ -179,9 +237,6 @@ class PlayerService : MediaSessionService() {
     private var pendingMediaItemsRequest:
         ListenableFuture<MediaSession.MediaItemsWithStartPosition>? = null
     private var pendingAudioSelection: Pair<String, Uri>? = null
-
-    private var loudnessEnhancer: LoudnessEnhancer? = null
-    private var currentVolumeGain: Int = 0
 
     private lateinit var decoderManager: DecoderManager
     private lateinit var trackSelector: DefaultTrackSelector
@@ -305,12 +360,11 @@ class PlayerService : MediaSessionService() {
                 reason,
             )
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
-            if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) {
-                setAbLoop(
-                    startMs = C.TIME_UNSET,
-                    endMs = C.TIME_UNSET,
-                )
-            }
+            // Each file gets its own remembered loop, or none.
+            setAbLoop(
+                startMs = mediaItem?.mediaMetadata?.abLoopStartMs ?: C.TIME_UNSET,
+                endMs = mediaItem?.mediaMetadata?.abLoopEndMs ?: C.TIME_UNSET,
+            )
             val sourceReload =
                 mediaItem?.mediaId == pendingSourceReloadId && pendingSourceReloadId != null
             if (sourceReload) {
@@ -326,10 +380,10 @@ class PlayerService : MediaSessionService() {
             isMediaItemReady = false
             loadArtworkForCurrentMediaItem()
             mediaItem?.mediaMetadata?.let { metadata ->
-                mediaSession?.player?.run {
-                    playerSpecificSubtitleDelayMilliseconds =
-                        metadata.subtitleDelayMilliseconds ?: 0L
-                    playerSpecificSubtitleSpeed = metadata.subtitleSpeed ?: 1f
+                engineExtensions?.run {
+                    subtitleDelayMs = metadata.subtitleDelayMilliseconds ?: 0L
+                    subtitleSpeed = metadata.subtitleSpeed ?: 1f
+                    audioDelayMs = metadata.audioDelayMilliseconds ?: 0L
                 }
 
                 metadata.positionMs?.takeIf {
@@ -588,34 +642,6 @@ class PlayerService : MediaSessionService() {
                 }
             }
         }
-
-        override fun onAudioSessionIdChanged(audioSessionId: Int) {
-            super.onAudioSessionIdChanged(audioSessionId)
-            if (!playerPreferences.enableVolumeBoost) return
-            if (audioSessionId == C.AUDIO_SESSION_ID_UNSET) return
-            try {
-                loudnessEnhancer?.release()
-                loudnessEnhancer = LoudnessEnhancer(audioSessionId)
-                if (currentVolumeGain > 0) {
-                    setEnhancerTargetGain(gain = currentVolumeGain)
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-                loudnessEnhancer = null
-            }
-        }
-    }
-
-    private fun setEnhancerTargetGain(gain: Int) {
-        val enhancer = loudnessEnhancer ?: return
-
-        try {
-            enhancer.setTargetGain(gain)
-            enhancer.enabled = gain > 0
-            currentVolumeGain = enhancer.targetGain.toInt()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
     }
 
     private val mediaSessionCallback = object : MediaSession.Callback {
@@ -770,7 +796,7 @@ class PlayerService : MediaSessionService() {
 
                 CustomCommands.SET_SKIP_SILENCE_ENABLED -> {
                     val enabled = args.getBoolean(CustomCommands.SKIP_SILENCE_ENABLED_KEY)
-                    mediaSession?.player?.playerSpecificSkipSilenceEnabled = enabled
+                    engineExtensions?.skipSilenceEnabled = enabled
                     mediaSession?.sessionExtras =
                         Bundle(mediaSession?.sessionExtras ?: Bundle.EMPTY).apply {
                             putBoolean(
@@ -782,7 +808,7 @@ class PlayerService : MediaSessionService() {
                 }
 
                 CustomCommands.GET_SKIP_SILENCE_ENABLED -> {
-                    val enabled = mediaSession?.player?.playerSpecificSkipSilenceEnabled ?: false
+                    val enabled = engineExtensions?.skipSilenceEnabled ?: false
                     return@future SessionResult(
                         SessionResult.RESULT_SUCCESS,
                         Bundle().apply {
@@ -801,7 +827,7 @@ class PlayerService : MediaSessionService() {
                 }
 
                 CustomCommands.IS_LOUDNESS_GAIN_SUPPORTED -> {
-                    val isSupported = loudnessEnhancer != null
+                    val isSupported = engineExtensions?.isVolumeGainSupported == true
                     return@future SessionResult(
                         SessionResult.RESULT_SUCCESS,
                         Bundle().apply {
@@ -818,7 +844,7 @@ class PlayerService : MediaSessionService() {
                         CustomCommands.LOUDNESS_GAIN_KEY,
                         0,
                     )
-                    setEnhancerTargetGain(gain = gain)
+                    engineExtensions?.volumeGainMb = gain
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 
@@ -828,7 +854,7 @@ class PlayerService : MediaSessionService() {
                         Bundle().apply {
                             putInt(
                                 CustomCommands.LOUDNESS_GAIN_KEY,
-                                currentVolumeGain,
+                                engineExtensions?.volumeGainMb ?: 0,
                             )
                         },
                     )
@@ -849,6 +875,10 @@ class PlayerService : MediaSessionService() {
                     )
                     videoDecoderSelectionTimeMs = SystemClock.elapsedRealtime()
                     selectDecoder(
+                        DecoderTrackType.VIDEO,
+                        mode = mode,
+                    )
+                    saveDecoderMode(
                         DecoderTrackType.VIDEO,
                         mode = mode,
                     )
@@ -874,6 +904,10 @@ class PlayerService : MediaSessionService() {
                         DecoderTrackType.AUDIO,
                         mode = mode,
                     )
+                    saveDecoderMode(
+                        DecoderTrackType.AUDIO,
+                        mode = mode,
+                    )
                     serviceScope.launch {
                         handleUnsupportedTrack(
                             player.currentTracks,
@@ -893,8 +927,7 @@ class PlayerService : MediaSessionService() {
                 }
 
                 CustomCommands.GET_SUBTITLE_DELAY -> {
-                    val subtitleDelay =
-                        mediaSession?.player?.playerSpecificSubtitleDelayMilliseconds ?: 0
+                    val subtitleDelay = engineExtensions?.subtitleDelayMs ?: 0L
                     return@future SessionResult(
                         SessionResult.RESULT_SUCCESS,
                         Bundle().apply {
@@ -908,12 +941,12 @@ class PlayerService : MediaSessionService() {
 
                 CustomCommands.SET_SUBTITLE_DELAY -> {
                     val subtitleDelay = args.getLong(CustomCommands.SUBTITLE_DELAY_KEY)
-                    mediaSession?.player?.playerSpecificSubtitleDelayMilliseconds = subtitleDelay
+                    engineExtensions?.subtitleDelayMs = subtitleDelay
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 
                 CustomCommands.GET_SUBTITLE_SPEED -> {
-                    val subtitleSpeed = mediaSession?.player?.playerSpecificSubtitleSpeed ?: 0f
+                    val subtitleSpeed = engineExtensions?.subtitleSpeed ?: 1f
                     return@future SessionResult(
                         SessionResult.RESULT_SUCCESS,
                         Bundle().apply {
@@ -927,7 +960,24 @@ class PlayerService : MediaSessionService() {
 
                 CustomCommands.SET_SUBTITLE_SPEED -> {
                     val subtitleSpeed = args.getFloat(CustomCommands.SUBTITLE_SPEED_KEY)
-                    mediaSession?.player?.playerSpecificSubtitleSpeed = subtitleSpeed
+                    engineExtensions?.subtitleSpeed = subtitleSpeed
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
+                CustomCommands.GET_AUDIO_DELAY -> {
+                    return@future SessionResult(
+                        SessionResult.RESULT_SUCCESS,
+                        Bundle().apply {
+                            putLong(
+                                CustomCommands.AUDIO_DELAY_KEY,
+                                engineExtensions?.audioDelayMs ?: 0L,
+                            )
+                        },
+                    )
+                }
+
+                CustomCommands.SET_AUDIO_DELAY -> {
+                    engineExtensions?.audioDelayMs = args.getLong(CustomCommands.AUDIO_DELAY_KEY)
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 
@@ -959,6 +1009,7 @@ class PlayerService : MediaSessionService() {
                             C.TIME_UNSET,
                         ),
                     )
+                    saveAbLoop()
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
             }
@@ -1061,8 +1112,9 @@ class PlayerService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         decoderManager = DecoderManager()
-        val renderersFactory = NextRenderersFactory(
+        val renderersFactory = DelayedAudioRenderersFactory(
             context = applicationContext,
+            audioDelay = audioDelay,
         ).setDecoderManager(decoderManager = decoderManager)
 
         trackSelector = DefaultTrackSelector(applicationContext).apply {
@@ -1108,6 +1160,11 @@ class PlayerService : MediaSessionService() {
 
         decoderManager.attach(player = player)
         player.addAnalyticsListener(decoderAnalyticsListener)
+        media3Extensions = Media3EngineExtensions(
+            player = player,
+            audioDelay = audioDelay,
+            isVolumeBoostEnabled = { playerPreferences.enableVolumeBoost },
+        ).also { engineExtensions = it }
 
         try {
             mediaSession = MediaSession.Builder(
@@ -1136,6 +1193,14 @@ class PlayerService : MediaSessionService() {
                     ),
                 )
                 setCallback(mediaSessionCallback)
+                setSessionExtras(
+                    Bundle().apply {
+                        putString(
+                            CustomCommands.ENGINE_KEY,
+                            PlaybackEngine.MEDIA3.name,
+                        )
+                    },
+                )
                 setCustomLayout(
                     listOf(
                         CommandButton.Builder(ICON_UNDEFINED)
@@ -1192,8 +1257,9 @@ class PlayerService : MediaSessionService() {
         cancelPendingMediaItems()
         super.onDestroy()
         artworkLoadJob?.cancel()
-        loudnessEnhancer?.release()
-        loudnessEnhancer = null
+        media3Extensions?.release()
+        media3Extensions = null
+        engineExtensions = null
         mediaSession?.run {
             player.clearMediaItems()
             player.stop()
@@ -1282,6 +1348,12 @@ class PlayerService : MediaSessionService() {
                         ?: videoState?.subtitleDelayMilliseconds
                 val subtitleSpeed =
                     mediaItem.mediaMetadata.subtitleSpeed ?: videoState?.subtitleSpeed
+                val audioDelay = mediaItem.mediaMetadata.audioDelayMilliseconds
+                    ?: videoState?.audioDelayMilliseconds
+                val videoDecoderMode = mediaItem.mediaMetadata.videoDecoderMode
+                    ?: videoState?.videoDecoderMode?.toDecoderModeOrNull()
+                val audioDecoderMode = mediaItem.mediaMetadata.audioDecoderMode
+                    ?: videoState?.audioDecoderMode?.toDecoderModeOrNull()
 
                 mediaItem.buildUpon().apply {
                     setSubtitleConfigurations(existingSubConfigurations + subConfigurations)
@@ -1298,9 +1370,15 @@ class PlayerService : MediaSessionService() {
                                 subtitleTrackIndex = subtitleTrackIndex,
                                 subtitleDelayMilliseconds = subtitleDelay,
                                 subtitleSpeed = subtitleSpeed,
-                                videoDecoderMode = mediaItem.mediaMetadata.videoDecoderMode,
-                                audioDecoderMode = mediaItem.mediaMetadata.audioDecoderMode,
-                                ffmpegExtraction = mediaItem.mediaMetadata.ffmpegExtraction,
+                                videoDecoderMode = videoDecoderMode,
+                                audioDecoderMode = audioDecoderMode,
+                                ffmpegExtraction = mediaItem.mediaMetadata.ffmpegExtraction ||
+                                    videoDecoderMode == DecoderMode.HW_PLUS,
+                                audioDelayMilliseconds = audioDelay,
+                                abLoopStartMs = mediaItem.mediaMetadata.abLoopStartMs
+                                    ?: videoState?.abLoopStartMs,
+                                abLoopEndMs = mediaItem.mediaMetadata.abLoopEndMs
+                                    ?: videoState?.abLoopEndMs,
                             )
                         }.build(),
                     )
@@ -1601,48 +1679,6 @@ private const val DECODER_RESTART_WINDOW_MS = 5_000L
 private const val DECODER_LOG_TAG = "Decoder"
 private const val MAX_SESSION_ARTWORK_SIZE = 500
 
-@get:UnstableApi
-@set:UnstableApi
-private var Player.playerSpecificSkipSilenceEnabled: Boolean
-    @OptIn(UnstableApi::class)
-    get() = when (this) {
-        is ExoPlayer -> this.skipSilenceEnabled
-        else -> false
-    }
-    set(value) {
-        when (this) {
-            is ExoPlayer -> this.skipSilenceEnabled = value
-        }
-    }
-
-@get:UnstableApi
-@set:UnstableApi
-private var Player.playerSpecificSubtitleDelayMilliseconds: Long
-    @OptIn(UnstableApi::class)
-    get() = when (this) {
-        is ExoPlayer -> this.subtitleDelayMilliseconds
-        else -> 0L
-    }
-    set(value) {
-        when (this) {
-            is ExoPlayer -> this.subtitleDelayMilliseconds = value
-        }
-    }
-
-@get:UnstableApi
-@set:UnstableApi
-private var Player.playerSpecificSubtitleSpeed: Float
-    @OptIn(UnstableApi::class)
-    get() = when (this) {
-        is ExoPlayer -> this.subtitleSpeed
-        else -> 0f
-    }
-    set(value) {
-        when (this) {
-            is ExoPlayer -> this.subtitleSpeed = value
-        }
-    }
-
 /** Schemes Media3 streams over the network itself, as opposed to reading from local storage. */
 private val REMOTE_SCHEMES = setOf(
     "http",
@@ -1651,5 +1687,9 @@ private val REMOTE_SCHEMES = setOf(
 )
 
 // Vendor MediaCodec decoders can omit both acceleration flags.
+private fun String.toDecoderModeOrNull(): DecoderMode? = DecoderMode.entries.find {
+    it.name == this
+}
+
 internal fun String.audioDecoderMode(): DecoderMode =
     if (startsWith("ffmpeg")) DecoderMode.FFMPEG else DecoderMode.HARDWARE

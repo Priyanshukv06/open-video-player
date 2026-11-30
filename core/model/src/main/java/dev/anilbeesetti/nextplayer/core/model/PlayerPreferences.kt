@@ -67,6 +67,9 @@ data class PlayerPreferences(
     // libass renders ASS/SSA with full styling but drops the spaces between words on some
     // devices (seen on Xiaomi HyperOS), so the plain text renderer is the default.
     val useNativeAssSubtitles: Boolean = false,
+    // Night mode levels from 0 to 1; whether night mode is on is chosen per player session.
+    val nightModeDim: Float = 0.5f,
+    val nightModeWarmth: Float = 0.4f,
 ) {
 
     companion object {

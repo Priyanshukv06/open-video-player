@@ -132,7 +132,11 @@ fun BoxScope.SubtitleSelectorView(
 }
 
 @Composable
-private fun DelayInput(value: Long, onValueChange: (Long) -> Unit) {
+internal fun DelayInput(
+    value: Long,
+    onValueChange: (Long) -> Unit,
+    title: String = stringResource(R.string.delay),
+) {
     var valueString by remember {
         mutableStateOf(value = if (value == 0L) "0" else "%.2f".format(value / 1000.0))
     }
@@ -144,7 +148,7 @@ private fun DelayInput(value: Long, onValueChange: (Long) -> Unit) {
     }
 
     NumberChooserInput(
-        title = stringResource(R.string.delay),
+        title = title,
         value = valueString,
         suffix = { Text(text = "sec") },
         onValueChange = { newValue ->

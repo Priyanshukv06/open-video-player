@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.extractor.metadata.Chapter
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.feature.player.AbLoop
+import dev.anilbeesetti.nextplayer.feature.player.NightMode
 import dev.anilbeesetti.nextplayer.feature.player.extensions.noRippleClickable
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
@@ -48,6 +50,13 @@ fun BoxScope.OverlayShowView(
     abLoop: AbLoop = AbLoop(),
     onSleepTimerSelected: (minutes: Int) -> Unit = {},
     onAbRepeatClick: () -> Unit = {},
+    nightMode: NightMode = NightMode(),
+    onNightModeChange: (NightMode) -> Unit = {},
+    onSaveNightMode: () -> Unit = {},
+    isMuted: Boolean = false,
+    onMuteClick: () -> Unit = {},
+    onKidsLock: (pinScreen: Boolean) -> Unit = {},
+    onAudioDelayChanged: (mediaItem: MediaItem, delayMs: Long) -> Unit = { _, _ -> },
 ) {
     Box(
         modifier = Modifier
@@ -66,6 +75,7 @@ fun BoxScope.OverlayShowView(
         player = player,
         onSelectAudioClick = onSelectAudioClick,
         onDismiss = onDismiss,
+        onAudioDelayChanged = onAudioDelayChanged,
     )
 
     DecoderSelectorView(
@@ -116,6 +126,19 @@ fun BoxScope.OverlayShowView(
         sleepTimerActive = sleepTimerMinutes > 0,
         abLoop = abLoop,
         onAbRepeatClick = onAbRepeatClick,
+        nightModeEnabled = nightMode.enabled,
+        isMuted = isMuted,
+        onMuteClick = onMuteClick,
+    )
+    NightModeView(
+        show = overlayView == OverlayView.NIGHT_MODE,
+        nightMode = nightMode,
+        onChange = onNightModeChange,
+        onSave = onSaveNightMode,
+    )
+    KidsLockView(
+        show = overlayView == OverlayView.KIDS_LOCK,
+        onLock = onKidsLock,
     )
     SleepTimerView(
         show = overlayView == OverlayView.SLEEP_TIMER,
@@ -145,4 +168,6 @@ enum class OverlayView {
     CHAPTERS,
     MORE_OPTIONS,
     SLEEP_TIMER,
+    NIGHT_MODE,
+    KIDS_LOCK,
 }

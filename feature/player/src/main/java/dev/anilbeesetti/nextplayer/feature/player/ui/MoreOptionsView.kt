@@ -62,6 +62,9 @@ fun BoxScope.MoreOptionsView(
     sleepTimerActive: Boolean = false,
     abLoop: AbLoop = AbLoop(),
     onAbRepeatClick: () -> Unit = {},
+    nightModeEnabled: Boolean = false,
+    isMuted: Boolean = false,
+    onMuteClick: () -> Unit = {},
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
     val inputModeManager = LocalInputModeManager.current
@@ -125,6 +128,9 @@ fun BoxScope.MoreOptionsView(
                         sleepTimerActive = sleepTimerActive,
                         abLoop = abLoop,
                         onAbRepeatClick = onAbRepeatClick,
+                        nightModeEnabled = nightModeEnabled,
+                        isMuted = isMuted,
+                        onMuteClick = onMuteClick,
                     )
                 }
             }
@@ -143,6 +149,9 @@ private fun MoreOptionsButtons(
     sleepTimerActive: Boolean,
     abLoop: AbLoop,
     onAbRepeatClick: () -> Unit,
+    nightModeEnabled: Boolean,
+    isMuted: Boolean,
+    onMuteClick: () -> Unit,
 ) {
     val trackOptions = PlayerTopAction.entries.drop(inlineActionCount)
     val minColumnWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -211,6 +220,31 @@ private fun MoreOptionsButtons(
                     ),
                     painter = rememberVectorPainter(NextIcons.Loop),
                     onClick = onAbRepeatClick,
+                )
+            }
+            item(key = R.string.night_mode) {
+                MoreOptionButton(
+                    label = stringResource(
+                        if (nightModeEnabled) R.string.night_mode_on else R.string.night_mode,
+                    ),
+                    painter = rememberVectorPainter(NextIcons.DarkMode),
+                    onClick = { onOptionClick(OverlayView.NIGHT_MODE) },
+                )
+            }
+            item(key = R.string.mute) {
+                MoreOptionButton(
+                    label = stringResource(if (isMuted) R.string.unmute else R.string.mute),
+                    painter = rememberVectorPainter(
+                        if (isMuted) NextIcons.VolumeUp else NextIcons.VolumeOff,
+                    ),
+                    onClick = onMuteClick,
+                )
+            }
+            item(key = R.string.kids_lock) {
+                MoreOptionButton(
+                    label = stringResource(R.string.kids_lock),
+                    painter = rememberVectorPainter(NextIcons.KidsLock),
+                    onClick = { onOptionClick(OverlayView.KIDS_LOCK) },
                 )
             }
         }

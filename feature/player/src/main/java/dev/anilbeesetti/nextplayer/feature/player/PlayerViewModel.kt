@@ -47,12 +47,19 @@ class PlayerViewModel(
         val requestRename: () -> Unit,
         val setSleepTimer: (minutes: Int) -> Unit = {},
         val setAbLoop: (startMs: Long, endMs: Long) -> Unit = { _, _ -> },
+        val setScreenPinned: (pinned: Boolean) -> Unit = {},
     )
 
     private val stateInternal = MutableStateFlow(
-        value = PlayerUiState(
-            playerPreferences = preferencesRepository.playerPreferences.value,
-        ),
+        value = preferencesRepository.playerPreferences.value.let { prefs ->
+            PlayerUiState(
+                playerPreferences = prefs,
+                nightMode = NightMode(
+                    dim = prefs.nightModeDim,
+                    warmth = prefs.nightModeWarmth,
+                ),
+            )
+        },
     )
     override val state: StateFlow<PlayerUiState> = stateInternal.asStateFlow()
     private var mediaInfoJob: Job? = null
@@ -90,10 +97,6 @@ class PlayerViewModel(
 
             is PlayerAction.TryDecoderFallback -> output.tryDecoderFallback()
 
-            is PlayerAction.UpdateDecoderServiceState -> stateInternal.update {
-                it.copy(decoderServiceState = action.state)
-            }
-
             is PlayerAction.UpdatePlayWhenReady -> stateInternal.update {
                 it.copy(playWhenReady = action.playWhenReady)
             }
@@ -115,6 +118,26 @@ class PlayerViewModel(
             is PlayerAction.SetSleepTimer -> setSleepTimer(action.minutes)
 
             is PlayerAction.AbRepeatClick -> onAbRepeatClick(action.positionMs)
+
+            is PlayerAction.UpdateNightMode -> stateInternal.update {
+                it.copy(nightMode = action.nightMode)
+            }
+
+            is PlayerAction.SaveNightModeLevels -> saveNightModeLevels()
+
+            is PlayerAction.SaveAudioDelay -> viewModelScope.launch {
+                mediaRepository.updateAudioDelay(
+                    uri = action.uri,
+                    delay = action.delayMs,
+                )
+            }
+
+            is PlayerAction.UpdateDecoderServiceState -> updateServiceState(action.state)
+
+            is PlayerAction.SetKidsLock -> setKidsLock(
+                enabled = action.enabled,
+                pinScreen = action.pinScreen,
+            )
         }
     }
 
@@ -219,6 +242,56 @@ class PlayerViewModel(
         stateInternal.update { it.copy(abLoop = next) }
     }
 
+    // The service owns the A-B loop once both points are set (it may restore one per file), so a
+    // change it publishes replaces the screen's loop; a lone point A stays until then.
+    private fun updateServiceState(serviceState: DecoderServiceState) {
+        stateInternal.update {
+            val old = it.decoderServiceState
+            val loopChanged = old.abLoopStartMs != serviceState.abLoopStartMs ||
+                old.abLoopEndMs != serviceState.abLoopEndMs
+            val start = serviceState.abLoopStartMs
+            val end = serviceState.abLoopEndMs
+            it.copy(
+                decoderServiceState = serviceState,
+                abLoop = when {
+                    !loopChanged -> it.abLoop
+
+                    start != null && end != null -> AbLoop(
+                        startMs = start,
+                        endMs = end,
+                    )
+
+                    else -> AbLoop()
+                },
+            )
+        }
+    }
+
+    private fun saveNightModeLevels() {
+        val nightMode = stateInternal.value.nightMode
+        updatePlayerPreferences {
+            it.copy(
+                nightModeDim = nightMode.dim,
+                nightModeWarmth = nightMode.warmth,
+            )
+        }
+    }
+
+    private fun setKidsLock(enabled: Boolean, pinScreen: Boolean) {
+        val wasPinned = stateInternal.value.kidsLockPinned
+        stateInternal.update {
+            it.copy(
+                kidsLockEnabled = enabled,
+                kidsLockPinned = enabled && pinScreen,
+            )
+        }
+        if (enabled && pinScreen) {
+            output.setScreenPinned(true)
+        } else if (!enabled && wasPinned) {
+            output.setScreenPinned(false)
+        }
+    }
+
     private fun updatePlayerPreferences(transform: (PlayerPreferences) -> PlayerPreferences) {
         viewModelScope.launch {
             preferencesRepository.updatePlayerPreferences { transform(it) }
@@ -310,7 +383,13 @@ data class PlayerUiState(
     val sleepTimerMinutes: Int = 0,
     val sleepTimerEndsAt: Long? = null,
     val abLoop: AbLoop = AbLoop(),
+    val nightMode: NightMode = NightMode(),
+    val kidsLockEnabled: Boolean = false,
+    val kidsLockPinned: Boolean = false,
 )
+
+/** Night mode is a screen overlay, so it works on both engines and in picture-in-picture. */
+data class NightMode(val enabled: Boolean = false, val dim: Float = 0.5f, val warmth: Float = 0.4f)
 
 /** A-B repeat points in milliseconds; looping runs once both are set. */
 data class AbLoop(val startMs: Long? = null, val endMs: Long? = null)
@@ -340,4 +419,8 @@ sealed interface PlayerAction {
         PlayerAction
     data class SetSleepTimer(val minutes: Int) : PlayerAction
     data class AbRepeatClick(val positionMs: Long) : PlayerAction
+    data class UpdateNightMode(val nightMode: NightMode) : PlayerAction
+    data object SaveNightModeLevels : PlayerAction
+    data class SaveAudioDelay(val uri: String, val delayMs: Long) : PlayerAction
+    data class SetKidsLock(val enabled: Boolean, val pinScreen: Boolean = false) : PlayerAction
 }
