@@ -252,7 +252,7 @@ Already in Next Player, so no work: playback through Media3 + NextLib with the H
 | 1.7 | Kids lock (blocks touches, optional screen pinning) | 0.7 | child can't leave the player without the unlock gesture |
 | 1.8 | README, credits and licences screen for our app | D1 | every reused project listed |
 | 1.9 | Release workflow: a `v*` tag builds signed per-ABI APKs and publishes a GitHub Release | 0.11, 0.12 | test tag produces a release (done: `.github/workflows/release.yaml`) |
-| v0.1 | First public release | 1.3 to 1.9 | |
+| v0.1 | First public release | 1.3 to 1.9 | preview 1 published 1 Dec 2026 ([v0.1.0-preview.1](https://github.com/Priyanshukv06/open-video-player/releases/tag/v0.1.0-preview.1)); the final v0.1 waits for 1.3, 1.6 and 1.7 |
 | 1.10 | IzzyOnDroid listing request | v0.1 | listed |
 
 ### M2 Universal engine, v0.2
