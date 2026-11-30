@@ -62,6 +62,17 @@ CUES = [
     (4.5, 5.8, "سطر الترجمة الثالث"),
 ]
 
+# Subtitle layout check: two-line cue, Hindi, a line long enough to wrap, and two cues
+# shown at the same time. Used for the "lines run together" class of bugs.
+LAYOUT_SECONDS = 30
+LAYOUT_CUES = [
+    (1.0, 6.0, "This cue has two lines.\nThe second line should sit below the first."),
+    (7.0, 12.0, "हिंदी उपशीर्षक: यह एक परीक्षण पंक्ति है"),
+    (13.0, 19.0, "This is a very long subtitle line that should wrap onto two lines on a phone screen without any overlap."),
+    (20.0, 28.0, "First of two cues shown at the same time"),
+    (21.0, 28.0, "Second cue, overlapping the first in time"),
+]
+
 MISSING = [
     ("pgs.sup", "PGS (Blu-ray bitmap) subtitles", "media3"),
     ("vobsub.sub/.idx", "VobSub (DVD bitmap) subtitles", "mpv"),
@@ -126,6 +137,46 @@ def write_subtitles(out):
     (out / "subs_mpl2.txt").write_text(mpl2, encoding="utf-8")
     files.append(("subs_mpl2.txt", "MPL2"))
     return files
+
+
+def write_layout_set(out, base, force):
+    """30 s clip with LAYOUT_CUES as a matching .srt, plus an MKV with the same cues embedded as SRT and ASS."""
+    srt = "".join(f"{i}\n{ts_srt(a)} --> {ts_srt(b)}\n{text}\n\n" for i, (a, b, text) in enumerate(LAYOUT_CUES, 1))
+    (out / "subtitle_layout.srt").write_text(srt, encoding="utf-8")
+    ass = (
+        "[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\n\n"
+        "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, Bold, Outline, Alignment, MarginV\n"
+        "Style: Default,Arial,48,&H00FFFFFF,&H00000000,0,3,2,40\n\n"
+        "[Events]\nFormat: Layer, Start, End, Style, Text\n"
+    )
+    for start, end, text in LAYOUT_CUES:
+        ass += "Dialogue: 0,{},{},Default,{}\n".format(ts_ass(start), ts_ass(end), text.replace("\n", "\\N"))
+    (out / "subtitle_layout.ass").write_text(ass, encoding="utf-8")
+    video = f"testsrc2=size=1280x720:rate=25:duration={LAYOUT_SECONDS}"
+    tone = f"sine=frequency=440:sample_rate=48000:duration={LAYOUT_SECONDS}"
+    mp4 = out / "subtitle_layout.mp4"
+    if force or not mp4.exists():
+        run(base + ["-f", "lavfi", "-i", video, "-f", "lavfi", "-i", tone,
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(mp4)])
+    mkv = out / "subtitle_layout_embedded.mkv"
+    if force or not mkv.exists():
+        run(base + ["-i", str(mp4), "-i", str(out / "subtitle_layout.srt"), "-i", str(out / "subtitle_layout.ass"),
+                    "-map", "0:v", "-map", "0:a", "-map", "1:s", "-map", "2:s",
+                    "-c:v", "copy", "-c:a", "copy", "-c:s:0", "srt", "-c:s:1", "ass",
+                    "-metadata:s:s:0", "title=SRT", "-metadata:s:s:1", "title=ASS", str(mkv)])
+    # One track each, flagged default, so players select it without any taps (useful on devices
+    # that block adb input, such as Xiaomi phones).
+    singles = []
+    for codec, source in (("srt", "subtitle_layout.srt"), ("ass", "subtitle_layout.ass")):
+        single = out / f"subtitle_layout_{codec}.mkv"
+        if force or not single.exists():
+            run(base + ["-i", str(mp4), "-i", str(out / source), "-map", "0:v", "-map", "0:a", "-map", "1:s",
+                        "-c:v", "copy", "-c:a", "copy", "-c:s", codec, "-disposition:s:0", "default", str(single)])
+        singles.append({"file": single.name, "description": f"Layout cues as one default {codec.upper()} track", "expect": "media3"})
+    return [
+        {"file": mp4.name, "description": "30 s H.264 + AAC; subtitle_layout.srt loads next to it", "expect": "media3"},
+        {"file": mkv.name, "description": "Same clip with the layout cues embedded as SRT and ASS tracks", "expect": "media3"},
+    ] + singles
 
 
 def _encodable(text, codepage):
@@ -201,7 +252,18 @@ def main():
             manifest["failed"].append({"file": name, "error": str(error)})
             print(f"FAILED  {name}: {error}")
 
+    try:
+        manifest["clips"] += write_layout_set(out, base, args.force)
+        print("ok      subtitle_layout set")
+    except RuntimeError as error:
+        manifest["failed"].append({"file": "subtitle_layout set", "error": str(error)})
+        print(f"FAILED  subtitle_layout set: {error}")
+
     manifest["subtitles"] = [{"file": f, "description": d} for f, d in write_subtitles(out)]
+    manifest["subtitles"] += [
+        {"file": "subtitle_layout.srt", "description": "Layout check cues (two lines, Hindi, wrapping, overlap)"},
+        {"file": "subtitle_layout.ass", "description": "Same cues as ASS"},
+    ]
     manifest["missing"] = [{"file": f, "description": d, "expect": e} for f, d, e in MISSING]
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\n{len(manifest['clips'])} clips, {len(manifest['audio'])} audio files, "
