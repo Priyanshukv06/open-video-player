@@ -1,4 +1,4 @@
-package dev.anilbeesetti.nextplayer
+package dev.anilbeesetti.nextplayer.feature.videopicker.screens.applock
 
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
@@ -12,7 +12,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
  * Whether the user has passed the app lock. It holds while the app is in use, the player included,
  * and locks again once the whole app has been in the background for [RELOCK_AFTER_MS].
  */
-internal object AppLockSession {
+object AppLockSession {
     var isUnlocked by mutableStateOf(value = false)
         private set
 

@@ -34,7 +34,6 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -73,6 +72,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabState
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.applock.AppLockScreen
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.applock.AppLockSession
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationBar
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationRail
 import dev.anilbeesetti.nextplayer.navigation.TopLevelDestination
@@ -159,10 +159,8 @@ class MainActivity : FragmentActivity() {
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     val appLockEnabled = (state as? MainActivityUiState.Success)
-                        ?.preferences?.appLockEnabled
-                    // Whoever turns the lock on from inside the app has already got in.
-                    SideEffect { if (appLockEnabled == false) AppLockSession.unlock() }
-                    if (appLockEnabled == true && !AppLockSession.isUnlocked) {
+                        ?.preferences?.appLockEnabled == true
+                    if (appLockEnabled && !AppLockSession.isUnlocked) {
                         AppLockScreen(
                             onUnlocked = AppLockSession::unlock,
                             onExit = ::finish,

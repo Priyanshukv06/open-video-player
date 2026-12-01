@@ -14,6 +14,7 @@ import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.applock.AppLockSession
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -206,6 +207,8 @@ class VaultViewModel(
 
     private fun setAppLockEnabled(enabled: Boolean) {
         if (stateInternal.value.stage != VaultStage.UNLOCKED) return
+        // The vault is open, so the PIN was just entered: the lock starts with this session open.
+        if (enabled) AppLockSession.unlock()
         viewModelScope.launch {
             preferencesRepository.updateApplicationPreferences { it.copy(appLockEnabled = enabled) }
         }
