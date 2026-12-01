@@ -72,6 +72,7 @@ fun BoxScope.OverlayShowView(
     onSaveVideoAdjustments: () -> Unit = {},
     onFrameStep: (forward: Boolean) -> Unit = {},
     onScreenshot: () -> Unit = {},
+    onPopup: () -> Unit = {},
     bookmarks: List<Bookmark> = emptyList(),
     onAddBookmark: (positionMs: Long) -> Unit = {},
     onDeleteBookmark: (Bookmark) -> Unit = {},
@@ -173,6 +174,7 @@ fun BoxScope.OverlayShowView(
         isMuted = isMuted,
         onMuteClick = onMuteClick,
         onScreenshot = onScreenshot,
+        onPopup = onPopup,
     )
     PictureAdjustmentsView(
         show = overlayView == OverlayView.PICTURE,
@@ -214,6 +216,12 @@ fun BoxScope.OverlayShowView(
         onSelect = onSleepTimerSelected,
     )
 
+    TrimView(
+        show = overlayView == OverlayView.TRIM,
+        player = player,
+        abLoop = abLoop,
+    )
+
     ChaptersView(
         show = overlayView == OverlayView.CHAPTERS,
         chapters = chapters,
@@ -242,4 +250,5 @@ enum class OverlayView {
     BOOKMARKS,
     ONLINE_SUBTITLES,
     AUDIO_EFFECTS,
+    TRIM,
 }

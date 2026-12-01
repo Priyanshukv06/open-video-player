@@ -22,4 +22,6 @@ val ControlButton.labelRes: Int
         ControlButton.FRAME_STEP -> R.string.frame_step
         ControlButton.BOOKMARKS -> R.string.bookmarks
         ControlButton.PICTURE -> R.string.picture
+        ControlButton.POPUP -> R.string.popup_player
+        ControlButton.TRIM -> R.string.trim
     }

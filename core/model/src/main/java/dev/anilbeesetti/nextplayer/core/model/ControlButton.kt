@@ -16,6 +16,8 @@ enum class ControlButton {
     FRAME_STEP,
     BOOKMARKS,
     PICTURE,
+    POPUP,
+    TRIM,
     ;
 
     companion object {

@@ -50,6 +50,7 @@ enum class CustomCommands(val customAction: String) {
     SET_DEVICE_AUDIO_DELAY(customAction = "SET_DEVICE_AUDIO_DELAY"),
     SEEK_SUBTITLE_LINE(customAction = "SEEK_SUBTITLE_LINE"),
     SET_SUBTITLE_LAYOUT(customAction = "SET_SUBTITLE_LAYOUT"),
+    SHOW_POPUP(customAction = "SHOW_POPUP"),
     ;
 
     val sessionCommand = SessionCommand(
@@ -380,6 +381,12 @@ fun MediaController.frameStep(forward: Boolean) {
         },
     )
 }
+
+/** Moves playback into a small window over other apps; false without the overlay permission. */
+suspend fun MediaController.showPopup(): Boolean = sendCustomCommand(
+    CustomCommands.SHOW_POPUP.sessionCommand,
+    Bundle.EMPTY,
+).await().resultCode == SessionResult.RESULT_SUCCESS
 
 fun MediaController.seekToSubtitleLine(forward: Boolean) {
     sendCustomCommand(

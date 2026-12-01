@@ -80,6 +80,8 @@ data class PlayerPreferences(
     val audioPassthrough: Boolean = true,
     /** The buttons under the seek bar, in order. */
     val controlBarButtons: List<ControlButton> = ControlButton.DEFAULTS,
+    /** Switches the screen to a refresh rate that suits the video's frame rate, mostly on TVs. */
+    val matchDisplayRefreshRate: Boolean = false,
 ) {
 
     companion object {

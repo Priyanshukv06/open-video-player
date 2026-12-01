@@ -311,6 +311,8 @@ internal fun MediaPlayerControls(
                             ControlButton.FRAME_STEP -> showOverlay(OverlayView.FRAME_STEP)
                             ControlButton.BOOKMARKS -> showOverlay(OverlayView.BOOKMARKS)
                             ControlButton.PICTURE -> showOverlay(OverlayView.PICTURE)
+                            ControlButton.POPUP -> onAction(PlayerAction.OpenPopup)
+                            ControlButton.TRIM -> showOverlay(OverlayView.TRIM)
                             else -> Unit
                         }
                     },
@@ -421,6 +423,10 @@ internal fun MediaPlayerControls(
                 onAudioEffectsChange = { onAction(PlayerAction.UpdateAudioEffects(it)) },
                 onSaveAudioEffects = { onAction(PlayerAction.SaveAudioEffects) },
                 onScreenshot = onScreenshot,
+                onPopup = {
+                    dismissOverlay()
+                    onAction(PlayerAction.OpenPopup)
+                },
                 onAudioDelayChanged = { item, delay ->
                     onAction(
                         PlayerAction.SaveAudioDelay(

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
@@ -153,6 +154,35 @@ class PlayerService : MediaSessionService() {
     /** The extra delay remembered for the connected Bluetooth output. */
     private var deviceAudioDelayMs = 0L
     private var bluetoothOutput: BluetoothOutputTracker? = null
+    private var popupWindow: PopupPlayerWindow? = null
+
+    private fun showPopup(): Boolean {
+        val player = mediaSession?.player ?: return false
+        if (!Settings.canDrawOverlays(this)) return false
+        val window = popupWindow ?: PopupPlayerWindow(
+            context = this,
+            onExpand = {
+                hidePopup()
+                startActivity(
+                    Intent(
+                        this,
+                        PlayerActivity::class.java,
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            },
+            onClose = {
+                hidePopup()
+                serviceScope.launch { savePositionAndStopSession() }
+            },
+        ).also { popupWindow = it }
+        window.show(player)
+        return true
+    }
+
+    private fun hidePopup() {
+        popupWindow?.hide()
+        popupWindow = null
+    }
 
     /** Each file plays with its own delay plus the one remembered for the Bluetooth output. */
     private fun setFileAudioDelay(delayMs: Long) {
@@ -306,6 +336,7 @@ class PlayerService : MediaSessionService() {
         }
         from.removeListener(playbackStateListener)
         session.player = to
+        popupWindow?.attach(to)
         to.addListener(playbackStateListener)
         engineExtensions = if (to is MpvPlayer) MpvEngineExtensions(to) else media3Extensions
         engineExtensions?.volumeGainMb = gain
@@ -931,6 +962,24 @@ class PlayerService : MediaSessionService() {
     }
 
     private val mediaSessionCallback = object : MediaSession.Callback {
+        override fun onDisconnected(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ) {
+            // The player screen may clear the video surface on its way out, after the popup set
+            // its own; the popup puts its surface back once that screen has gone.
+            popupWindow?.reattachSurface()
+        }
+
+        override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
+            // The player screen is back, so its own video surface takes over from the popup.
+            if (controller.packageName == packageName &&
+                !session.isMediaNotificationController(controller)
+            ) {
+                hidePopup()
+            }
+        }
+
         override fun onConnectAsync(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -1390,6 +1439,16 @@ class PlayerService : MediaSessionService() {
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 
+                CustomCommands.SHOW_POPUP -> {
+                    return@future SessionResult(
+                        if (showPopup()) {
+                            SessionResult.RESULT_SUCCESS
+                        } else {
+                            SessionResult.RESULT_ERROR_PERMISSION_DENIED
+                        },
+                    )
+                }
+
                 CustomCommands.FRAME_STEP -> {
                     engineExtensions?.frameStep(
                         forward = args.getBoolean(
@@ -1731,6 +1790,7 @@ class PlayerService : MediaSessionService() {
         artworkLoadJob?.cancel()
         bluetoothOutput?.stop()
         bluetoothOutput = null
+        hidePopup()
         media3Extensions?.release()
         media3Extensions = null
         engineExtensions = null

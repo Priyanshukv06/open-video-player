@@ -233,6 +233,13 @@ private fun PlayerPreferencesScreenContent(
                     isChecked = state.preferences.enableTunneledPlayback,
                     onClick = { onAction(PlayerPreferencesUiEvent.ToggleTunneledPlayback) },
                 )
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.match_refresh_rate),
+                    description = stringResource(id = R.string.match_refresh_rate_description),
+                    icon = NextIcons.Tv,
+                    isChecked = state.preferences.matchDisplayRefreshRate,
+                    onClick = { onAction(PlayerPreferencesUiEvent.ToggleMatchRefreshRate) },
+                )
                 if (LocalContext.current.isPipFeatureSupported) {
                     PreferenceSwitch(
                         title = stringResource(id = R.string.pip_settings),

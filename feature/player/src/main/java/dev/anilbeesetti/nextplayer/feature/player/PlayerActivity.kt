@@ -7,6 +7,7 @@ import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import android.view.WindowManager
 import android.widget.Toast
@@ -27,6 +28,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
@@ -61,6 +63,7 @@ import dev.anilbeesetti.nextplayer.feature.player.service.setSurfaceSize
 import dev.anilbeesetti.nextplayer.feature.player.service.setUpscaler
 import dev.anilbeesetti.nextplayer.feature.player.service.setVideoAdjustments
 import dev.anilbeesetti.nextplayer.feature.player.service.setVideoDecoderMode
+import dev.anilbeesetti.nextplayer.feature.player.service.showPopup
 import dev.anilbeesetti.nextplayer.feature.player.service.startBackgroundPlayback
 import dev.anilbeesetti.nextplayer.feature.player.service.stopPlayerSession
 import dev.anilbeesetti.nextplayer.feature.player.service.tryDecoderFallback
@@ -69,6 +72,7 @@ import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlaylistPlaybackContract
 import dev.anilbeesetti.nextplayer.feature.player.utils.VideoRename
 import dev.anilbeesetti.nextplayer.feature.player.utils.isMediaStoreVideo
+import dev.anilbeesetti.nextplayer.feature.player.utils.matchRefreshRate
 import dev.anilbeesetti.nextplayer.feature.player.utils.toMediaQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CancellationException
@@ -134,6 +138,10 @@ class PlayerActivity : ComponentActivity() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             updateKeepScreenOnFlag()
+        }
+
+        override fun onTracksChanged(tracks: Tracks) {
+            matchDisplayRefreshRate()
         }
 
         override fun onSurfaceSizeChanged(width: Int, height: Int) {
@@ -340,6 +348,7 @@ class PlayerActivity : ComponentActivity() {
         },
         tryDecoderFallback = { lifecycleScope.launch { mediaController?.tryDecoderFallback() } },
         requestRename = ::requestVideoRename,
+        openPopup = ::openPopup,
         setSleepTimer = { minutes -> mediaController?.setSleepTimer(minutes = minutes) },
         setAbLoop = { startMs, endMs ->
             mediaController?.setAbLoop(
@@ -357,6 +366,41 @@ class PlayerActivity : ComponentActivity() {
         frameStep = { forward -> mediaController?.frameStep(forward) },
         setAudioEffects = { effects -> mediaController?.setAudioEffects(effects) },
     )
+
+    private fun matchDisplayRefreshRate() {
+        if (!playerPreferences.matchDisplayRefreshRate) return
+        val player = mediaController ?: return
+        val display = window.decorView.display ?: return
+        window.matchRefreshRate(
+            display,
+            player,
+        )
+    }
+
+    /** Hands playback to the popup window over other apps, asking for the permission first. */
+    private fun openPopup() {
+        if (!Settings.canDrawOverlays(this)) {
+            Toast.makeText(
+                this,
+                coreUiR.string.popup_permission_needed,
+                Toast.LENGTH_LONG,
+            ).show()
+            startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName"),
+                ),
+            )
+            return
+        }
+        val controller = mediaController ?: return
+        lifecycleScope.launch {
+            if (controller.showPopup()) {
+                playInBackground = true
+                finish()
+            }
+        }
+    }
 
     private fun requestVideoRename() {
         if (renameJob?.isActive == true || videoToRename != null) return

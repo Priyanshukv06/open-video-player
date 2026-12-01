@@ -66,6 +66,7 @@ fun BoxScope.MoreOptionsView(
     isMuted: Boolean = false,
     onMuteClick: () -> Unit = {},
     onScreenshot: () -> Unit = {},
+    onPopup: () -> Unit = {},
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
     val inputModeManager = LocalInputModeManager.current
@@ -133,6 +134,7 @@ fun BoxScope.MoreOptionsView(
                         isMuted = isMuted,
                         onMuteClick = onMuteClick,
                         onScreenshot = onScreenshot,
+                        onPopup = onPopup,
                     )
                 }
             }
@@ -155,6 +157,7 @@ private fun MoreOptionsButtons(
     isMuted: Boolean,
     onMuteClick: () -> Unit,
     onScreenshot: () -> Unit,
+    onPopup: () -> Unit,
 ) {
     val trackOptions = PlayerTopAction.entries.drop(inlineActionCount)
     val minColumnWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -276,6 +279,20 @@ private fun MoreOptionsButtons(
                     label = stringResource(R.string.screenshot),
                     painter = rememberVectorPainter(NextIcons.Screenshot),
                     onClick = onScreenshot,
+                )
+            }
+            item(key = R.string.trim) {
+                MoreOptionButton(
+                    label = stringResource(R.string.trim),
+                    painter = rememberVectorPainter(NextIcons.Trim),
+                    onClick = { onOptionClick(OverlayView.TRIM) },
+                )
+            }
+            item(key = R.string.popup_player) {
+                MoreOptionButton(
+                    label = stringResource(R.string.popup_player),
+                    painter = rememberVectorPainter(NextIcons.PopOut),
+                    onClick = onPopup,
                 )
             }
         }

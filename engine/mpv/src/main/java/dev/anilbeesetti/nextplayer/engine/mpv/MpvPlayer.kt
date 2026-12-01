@@ -659,7 +659,15 @@ class MpvPlayer(context: Context, private val config: MpvConfig = MpvConfig()) :
     }
 
     override fun handleClearVideoOutput(videoOutput: Any?): ListenableFuture<*> {
-        detachSurface()
+        val oldSurface = when (videoOutput) {
+            is Surface -> videoOutput
+            is SurfaceHolder -> videoOutput.surface
+            is SurfaceView -> videoOutput.holder.surface
+            else -> null
+        }
+        // A screen that is going away may clear its own surface after another one took over, such
+        // as the popup window; only the surface mpv draws on now may be taken away.
+        if (oldSurface == null || oldSurface === surface) detachSurface()
         return done()
     }
 

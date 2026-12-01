@@ -76,6 +76,8 @@ private fun ControlButton.icon(isMuted: Boolean): ImageVector = when (this) {
     ControlButton.AB_REPEAT -> NextIcons.Loop
     ControlButton.FRAME_STEP -> NextIcons.FrameStep
     ControlButton.BOOKMARKS -> NextIcons.Bookmark
+    ControlButton.POPUP -> NextIcons.PopOut
+    ControlButton.TRIM -> NextIcons.Trim
     else -> NextIcons.Picture
 }
 

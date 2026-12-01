@@ -17,7 +17,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
-private const val SCREENSHOT_FOLDER = "Open Video Player"
+/** The app's folder inside Pictures, Movies and Music. */
+internal const val APP_MEDIA_FOLDER = "Open Video Player"
 
 /**
  * Copies the frame on the video surface. It works for both engines because each draws into the
@@ -49,7 +50,7 @@ internal suspend fun Context.saveScreenshot(bitmap: Bitmap, name: String): Strin
     withContext(Dispatchers.IO) {
         val fileName = "${name.toSafeFileName()}.png"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val folder = "${Environment.DIRECTORY_PICTURES}/$SCREENSHOT_FOLDER"
+            val folder = "${Environment.DIRECTORY_PICTURES}/$APP_MEDIA_FOLDER"
             val values = ContentValues().apply {
                 put(
                     MediaStore.Images.Media.DISPLAY_NAME,
@@ -133,7 +134,7 @@ internal fun screenshotName(title: String?, positionMs: Long): String {
     return "$base $time"
 }
 
-private fun String.toSafeFileName(): String = replace(
+internal fun String.toSafeFileName(): String = replace(
     Regex("[^\\p{L}\\p{N} ._-]"),
     "_",
 ).take(MAX_FILE_NAME_LENGTH)

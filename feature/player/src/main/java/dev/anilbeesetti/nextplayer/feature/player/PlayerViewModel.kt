@@ -58,6 +58,7 @@ class PlayerViewModel(
         val setVideoAdjustments: (VideoAdjustments) -> Unit = {},
         val frameStep: (forward: Boolean) -> Unit = {},
         val setAudioEffects: (AudioEffects) -> Unit = {},
+        val openPopup: () -> Unit = {},
     )
 
     private val stateInternal = MutableStateFlow(
@@ -102,6 +103,8 @@ class PlayerViewModel(
             }
 
             is PlayerAction.PlayInBackground -> output.playInBackground()
+
+            is PlayerAction.OpenPopup -> output.openPopup()
 
             is PlayerAction.SetVideoDecoderMode -> output.setVideoDecoderMode(action.mode)
 
@@ -489,6 +492,7 @@ sealed interface PlayerAction {
     data class ShowMediaInfo(val info: MediaInfo) : PlayerAction
     data object DismissMediaInfo : PlayerAction
     data object PlayInBackground : PlayerAction
+    data object OpenPopup : PlayerAction
     data class SetVideoDecoderMode(val mode: DecoderMode) : PlayerAction
     data class SetAudioDecoderMode(val mode: DecoderMode) : PlayerAction
     data object TryDecoderFallback : PlayerAction

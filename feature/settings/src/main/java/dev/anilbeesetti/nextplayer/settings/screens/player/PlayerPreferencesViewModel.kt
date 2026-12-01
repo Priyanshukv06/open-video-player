@@ -66,6 +66,12 @@ class PlayerPreferencesViewModel(
 
             is PlayerPreferencesUiEvent.ToggleTunneledPlayback -> toggleTunneledPlayback()
 
+            is PlayerPreferencesUiEvent.ToggleMatchRefreshRate -> viewModelScope.launch {
+                preferencesRepository.updatePlayerPreferences {
+                    it.copy(matchDisplayRefreshRate = !it.matchDisplayRefreshRate)
+                }
+            }
+
             is PlayerPreferencesUiEvent.ToggleAutoPip -> toggleAutoPip()
 
             is PlayerPreferencesUiEvent.ToggleAutoBackgroundPlay -> toggleAutoBackgroundPlay()
@@ -221,6 +227,7 @@ sealed interface PlayerPreferencesUiEvent {
     data class UpdateControlBarButtons(val buttons: List<ControlButton>) : PlayerPreferencesUiEvent
     data object ToggleAutoplay : PlayerPreferencesUiEvent
     data object ToggleTunneledPlayback : PlayerPreferencesUiEvent
+    data object ToggleMatchRefreshRate : PlayerPreferencesUiEvent
     data object ToggleAutoPip : PlayerPreferencesUiEvent
     data object ToggleAutoBackgroundPlay : PlayerPreferencesUiEvent
     data object ToggleRememberBrightnessLevel : PlayerPreferencesUiEvent
