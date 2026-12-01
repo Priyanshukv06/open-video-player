@@ -302,8 +302,8 @@ Already in Next Player, so no work: playback through Media3 + NextLib with the H
 
 | ID | Task | Needs | Done when |
 |---|---|---|---|
-| 5.1 | UPnP/DLNA server browsing (own SSDP and SOAP client) | 0.7 | a DLNA server's videos list and play |
-| 5.2 | Cast to DLNA TVs | 5.1, 2.10 | a local file plays on a DLNA renderer |
-| 5.3 | Chromecast (open Cast V2 client) | 2.10 | compatible file plays on a Chromecast |
+| 5.1 | UPnP/DLNA server browsing (own SSDP and SOAP client) | 0.7 | a DLNA server's videos list and play (built: Network, Media servers; SSDP and ContentDirectory tested against canned replies, not yet against a real server) |
+| 5.2 | Cast to DLNA TVs | 5.1, 2.10 | a local file plays on a DLNA renderer (built: More, Cast; local files go through the HTTP bridge on the LAN; needs a real TV to check) |
+| 5.3 | Chromecast (open Cast V2 client) | 2.10 | compatible file plays on a Chromecast (built: found through DNS-SD, played through the Default Media Receiver with a small Cast V2 client; needs a Chromecast to check) |
 | 5.4 | Trim video, extract audio to M4A (Media3 Transformer) | 0.7 | output plays in the app (built: More, Trim and save, to Movies or Music/Open Video Player; check on the phone) |
 | 5.5 | Android TV polish (focus, frame-rate matching settings) | v0.2 | full flow works with a D-pad only (partly: Settings, Player, Match refresh rate; D-pad flow still to check on a TV emulator) |

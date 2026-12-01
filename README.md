@@ -15,7 +15,8 @@ A free, open-source video player for Android. No ads, no tracking, no account.
 - **Gestures:** swipe for brightness, volume and seeking, double-tap to skip, hold for 2x speed, pinch to zoom.
 - **Picture:** brightness, contrast, saturation, hue and gamma, frame-by-frame stepping, screenshots, bookmarks, and trimming a part of a file into a new video or an M4A.
 - **Library:** folders, search, thumbnails, history, playlists, a private vault locked with a PIN or fingerprint, and an optional lock for the whole app.
-- **Network:** play videos from SMB, FTP, SFTP and WebDAV shares, or open HTTP, HLS, DASH and RTSP streams.
+- **Network:** play videos from SMB, FTP, SFTP and WebDAV shares and DLNA media servers, or open HTTP, HLS, DASH and RTSP streams.
+- **Cast:** send a video to a DLNA TV or a Chromecast without Google's Cast SDK.
 - **YouTube links:** paste a link into Network Stream, or share it from the YouTube app, and it plays here.
 - **Sleep timer, A-B repeat** (remembered per file), **night mode** that dims below the lowest brightness, and a **kids lock** that blocks touches and can pin the screen.
 - **Upscaling:** Anime4K and AMD FSR shaders on the mpv engine.
