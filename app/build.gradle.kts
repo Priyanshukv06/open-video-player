@@ -101,6 +101,17 @@ android {
     }
 
     packaging {
+        jniLibs {
+            // NextLib and libmpv both ship FFmpeg libraries of the same major version (63). Keep
+            // one copy: mpv's newer, fuller build, which NextLib also runs on (NATIVE_LIBS.md).
+            pickFirsts += listOf(
+                "lib/*/libavcodec.so",
+                "lib/*/libavformat.so",
+                "lib/*/libavutil.so",
+                "lib/*/libswresample.so",
+                "lib/*/libswscale.so",
+            )
+        }
         resources {
             excludes.add("/META-INF/{AL2.0,LGPL2.1}")
             // Picnic signature data from Bouncy Castle; SSH never negotiates Picnic.

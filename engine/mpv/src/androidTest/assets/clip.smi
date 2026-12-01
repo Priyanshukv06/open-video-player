@@ -1,0 +1,8 @@
+<SAMI>
+<HEAD><TITLE>Test</TITLE></HEAD>
+<BODY>
+<SYNC Start=0><P Class=ENCC>First line</P>
+<SYNC Start=1500><P Class=ENCC>Second line</P>
+<SYNC Start=2900><P Class=ENCC>&nbsp;</P>
+</BODY>
+</SAMI>

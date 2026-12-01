@@ -41,6 +41,7 @@ sshj = "0.41.2"
 bouncyCastle = "1.80.2"
 robolectric = "4.16.1"
 nextlib = "1.11.1-0.19.0"
+mpvAndroid = "1.0.0"
 universalChardet = "2.5.2"
 smbj = "0.14.0"
 smbjRpc = "0.12.13"
@@ -109,6 +110,7 @@ coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version
 github-albfernandez-juniversalchardet = { group="com.github.albfernandez", name = "juniversalchardet", version.ref="universalChardet" }
 github-anilbeesetti-nextlib-media3ext = { group = "io.github.anilbeesetti", name = "nextlib-media3ext", version.ref = "nextlib" }
 github-anilbeesetti-nextlib-mediainfo = { group = "io.github.anilbeesetti", name = "nextlib-mediainfo", version.ref = "nextlib" }
+mpv-android = { group = "io.github.marlboro-advance", name = "mpv-android", version.ref = "mpvAndroid" }
 google-android-material = { group = "com.google.android.material", name = "material", version.ref = "androidMaterial" }
 junit4 = { group = "junit", name = "junit", version.ref = "junit4" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinxCoroutines" }
