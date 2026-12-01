@@ -19,3 +19,11 @@ Options for task 2.1, in order of preference:
 1. Build NextLib's and mpv's native code against one FFmpeg build. This is the clean fix, and F-Droid needs everything built from source anyway.
 2. Ship one copy (the newer, mpv's) via a packaging `pickFirst` rule and run the full sample set on both engines.
 3. Check whether FlowVid's reproducible Media3 FFmpeg and libmpv AARs already share one FFmpeg.
+
+## Decision (1 Dec 2026, task 2.1)
+
+Option 2, with the marlboro AAR: `app/build.gradle.kts` has `pickFirsts` for the five FFmpeg libraries, and the APK keeps mpv's copies (libavcodec 63.14.100, libavformat 63.7.100), which are newer and include far more decoders than NextLib's. NextLib links against the same major version, so it runs on them.
+
+Checked on the vp-test emulator (API 37, x86_64) with the minified build: NextLib's FFmpeg VP9 and DTS decoders run on mpv's libraries, and mpv plays WMV, RealMedia and Theora (`MpvPlayerTest`). Check after every dependency update that the packaged `libavcodec.so` is mpv's (16,518,040 bytes on x86_64, 12,395,616 on arm64): pickFirst follows dependency order, so a reordering could pick NextLib's smaller build, and mpv would then fail to load.
+
+APK cost: the arm64 APK grows by about 25 MB of native code. F-Droid still needs option 1.

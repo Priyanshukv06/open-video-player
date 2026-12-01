@@ -9,16 +9,19 @@ A free, open-source video player for Android. No ads, no tracking, no account.
 ## Features
 
 - **Plays almost everything:** MP4, MKV, WebM, MOV, AVI, TS, FLV and more, in 4K and HDR, with hardware decoding and an FFmpeg software decoder for files the phone can't decode.
-- **Subtitles done right:** SRT, ASS/SSA, WebVTT, TTML, PGS, VobSub and DVB. Broken encodings (Hindi, Arabic, Cyrillic) are repaired automatically, lines shown at the same time stack cleanly, and you can change size, colour, outline and background while the video plays. Delay and speed controls fix out-of-sync files.
+- **Two engines:** Media3 for everyday files and mpv for the rest (WMV, RMVB, Theora and other old formats). The app moves a file to mpv by itself when Media3 can't play it, and you can pick the engine for any file.
+- **Subtitles done right:** SRT, ASS/SSA, WebVTT, TTML, PGS, VobSub and DVB, plus SAMI, MicroDVD and MPL2 on mpv, where two subtitle tracks can show at once. Broken encodings (Hindi, Arabic, Cyrillic) are repaired automatically, lines shown at the same time stack cleanly, and you can change size, colour, outline and background while the video plays. Delay and speed controls fix out-of-sync files.
+- **Audio:** audio delay remembered per file, volume boost to 200% and quick mute.
 - **Gestures:** swipe for brightness, volume and seeking, double-tap to skip, hold for 2x speed, pinch to zoom.
 - **Library:** folders, search, thumbnails, history, playlists, and a private vault locked with a PIN or fingerprint.
 - **Network:** play videos from SMB, FTP, SFTP and WebDAV shares, or open HTTP, HLS, DASH and RTSP streams.
 - **YouTube links:** paste a link into Network Stream, or share it from the YouTube app, and it plays here.
-- **Sleep timer and A-B repeat.**
+- **Sleep timer, A-B repeat** (remembered per file), **night mode** that dims below the lowest brightness, and a **kids lock** that blocks touches and can pin the screen.
+- **Upscaling:** Anime4K and AMD FSR shaders on the mpv engine.
 - **Multitasking:** picture-in-picture and background playback.
 - **Android TV** and keyboard/D-pad support.
 
-Coming next: a second playback engine for every remaining format (WMV, RMVB, Theora), equalizer, popup player and casting.
+Coming next: online subtitle search, equalizer, popup player and casting.
 
 ## Download
 
@@ -48,4 +51,4 @@ Open Video Player is free and has no ads. If it's useful to you, you can support
 
 GPL-3.0. See [LICENSE](LICENSE).
 
-<sub>Open Video Player started as a fork of [Next Player](https://github.com/anilbeesetti/nextplayer) and uses open-source libraries including AndroidX Media3, FFmpeg and libass. Their licences are listed in the app under Settings, About, Libraries.</sub>
+<sub>Open Video Player started as a fork of [Next Player](https://github.com/anilbeesetti/nextplayer) and uses open-source libraries including AndroidX Media3, mpv, FFmpeg and libass, and the Anime4K and AMD FSR shaders. Their licences are listed in the app under Settings, About, Libraries.</sub>

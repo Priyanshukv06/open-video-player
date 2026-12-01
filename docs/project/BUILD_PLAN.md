@@ -243,34 +243,34 @@ Already in Next Player, so no work: playback through Media3 + NextLib with the H
 
 | ID | Task | Needs | Done when |
 |---|---|---|---|
-| 1.1 | Engine interface (`EngineExtensions`, capabilities) with the Media3 implementation; no behaviour change | 0.7, 0.9 | existing tests pass; subtitle delay and boost go through the interface |
-| 1.2 | Per-file state adds A-B points, audio delay, engine and decoder mode (Room migration) | 1.1 | migration test passes |
-| 1.3 | Audio delay control | 1.2 | delay survives reopening the file |
-| 1.4 | A-B repeat | 1.2 | loop holds within 100 ms on the sample set (done early in the service; per-file memory waits for 1.2) |
+| 1.1 | Engine interface (`EngineExtensions`, capabilities) with the Media3 implementation; no behaviour change | 0.7, 0.9 | existing tests pass; subtitle delay and boost go through the interface (done: `service/engine/`, with Media3 and mpv implementations) |
+| 1.2 | Per-file state adds A-B points, audio delay, engine and decoder mode (Room migration) | 1.1 | migration test passes (done: migration 14 to 15, `MediaDatabaseMigrationTest` passes on the emulator) |
+| 1.3 | Audio delay control | 1.2 | delay survives reopening the file (done: audio track sheet; the audio sink clock is shifted on Media3, `audio-delay` on mpv; checked on the emulator) |
+| 1.4 | A-B repeat | 1.2 | loop holds within 100 ms on the sample set (done: service loop on both engines, remembered per file; checked on the emulator) |
 | 1.5 | Sleep timer (time or end of video) | 0.7 | playback pauses on time, also in background (done: 15 to 120 minutes) |
-| 1.6 | Night mode (dims below system minimum, warm tint) and quick mute | 0.7 | works in player and PiP |
-| 1.7 | Kids lock (blocks touches, optional screen pinning) | 0.7 | child can't leave the player without the unlock gesture |
+| 1.6 | Night mode (dims below system minimum, warm tint) and quick mute | 0.7 | works in player and PiP (done: More menu; the overlay sits above the whole player window, so PiP gets it too) |
+| 1.7 | Kids lock (blocks touches, optional screen pinning) | 0.7 | child can't leave the player without the unlock gesture (done: holding two fingers for 3 s unlocks, `KidsLockOverlayTest`; touches and Back blocked on the emulator) |
 | 1.8 | README, credits and licences screen for our app | D1 | every reused project listed |
 | 1.9 | Release workflow: a `v*` tag builds signed per-ABI APKs and publishes a GitHub Release | 0.11, 0.12 | test tag produces a release (done: `.github/workflows/release.yaml`) |
-| v0.1 | First public release | 1.3 to 1.9 | preview 1 published 1 Dec 2026 ([v0.1.0-preview.1](https://github.com/Priyanshukv06/open-video-player/releases/tag/v0.1.0-preview.1)); the final v0.1 waits for 1.3, 1.6 and 1.7 |
+| v0.1 | First public release | 1.3 to 1.9 | preview 1 published 1 Dec 2026 ([v0.1.0-preview.1](https://github.com/Priyanshukv06/open-video-player/releases/tag/v0.1.0-preview.1)); 1.3 to 1.9 are done, so v0.1 can be tagged after a phone check |
 | 1.10 | IzzyOnDroid listing request | v0.1 | listed |
 
 ### M2 Universal engine, v0.2
 
 | ID | Task | Needs | Done when |
 |---|---|---|---|
-| 2.1 | Choose the libmpv AAR and resolve the duplicate FFmpeg libraries ([NATIVE_LIBS.md](NATIVE_LIBS.md)); spike that plays one WMV in a test screen | D2, 0.5, 0.8 | WMV plays with sound, and the Media3 samples still play |
-| 2.2 | `engine/mpv` module: native library binding, surface handling | 2.1 | module builds; mpv renders into the player surface |
-| 2.3 | `MpvPlayer` on `SimpleBasePlayer`: play, pause, seek, tracks, speed, volume, playlists | 1.1, 2.2 | notification and PiP controls work with mpv |
-| 2.4 | Engine selector in `PlayerService`, including switching in the middle of a file | 2.3 | manual engine switch keeps position and tracks |
-| 2.5 | Auto-fallback rules (DESIGN section 3) | 2.4, 0.6 | every sample opens on the right engine without user action |
-| 2.6 | mpv side of the extensions: delays, A-B, video adjustments, frame step, screenshot | 2.3, 1.3, 1.4 | same controls work on both engines |
-| 2.7 | HW / HW+ / SW modes on mpv, one shared decoder button | 2.4 | modes switch without restarting the file |
-| 2.8 | Dual subtitles | 2.6 | two tracks shown at once |
-| 2.9 | Subtitle formats Media3 lacks (SAMI, MicroDVD, MPL2, SubViewer, .sup, .sub/.idx) | 2.5 | each sample format displays |
-| 2.10 | Local HTTP bridge so mpv plays network shares | 2.4 | WMV from an SMB share plays and seeks |
-| 2.11 | Upscaling shaders (Anime4K, FSR) | 2.7 | toggle works in HW+ and SW |
-| 2.12 | Engine test suite: every sample on both engines (first frame, audio, subtitles, seek) | 2.5 | runs on the emulator and in CI |
+| 2.1 | Choose the libmpv AAR and resolve the duplicate FFmpeg libraries ([NATIVE_LIBS.md](NATIVE_LIBS.md)); spike that plays one WMV in a test screen | D2, 0.5, 0.8 | WMV plays with sound, and the Media3 samples still play (done: marlboro AAR, mpv's FFmpeg kept by `pickFirsts`) |
+| 2.2 | `engine/mpv` module: native library binding, surface handling | 2.1 | module builds; mpv renders into the player surface (done: GPU output on the emulator's SwiftShader) |
+| 2.3 | `MpvPlayer` on `SimpleBasePlayer`: play, pause, seek, tracks, speed, volume, playlists | 1.1, 2.2 | notification and PiP controls work with mpv (done: also audio focus and headset unplug; notification and PiP still to check on the phone) |
+| 2.4 | Engine selector in `PlayerService`, including switching in the middle of a file | 2.3 | manual engine switch keeps position and tracks (done: Engine section in the decoder sheet, remembered per file, plus Settings, Player, Playback engine; position kept on the emulator) |
+| 2.5 | Auto-fallback rules (DESIGN section 3) | 2.4, 0.6 | every sample opens on the right engine without user action (done: by file type, by subtitle type, and on Media3 container errors or failed decoders; `EngineChooserTest`) |
+| 2.6 | mpv side of the extensions: delays, A-B, video adjustments, frame step, screenshot | 2.3, 1.3, 1.4 | same controls work on both engines (partly done: delays, A-B and boost; video adjustments, frame step and screenshot have no UI on either engine yet) |
+| 2.7 | HW / HW+ / SW modes on mpv, one shared decoder button | 2.4 | modes switch without restarting the file (done: HW and HW+ use `mediacodec-copy`, SW uses `no`; zero-copy `mediacodec` is left out because it can't draw subtitles) |
+| 2.8 | Dual subtitles | 2.6 | two tracks shown at once (done: "Second subtitle" in the subtitle sheet on mpv; still to check on the phone) |
+| 2.9 | Subtitle formats Media3 lacks (SAMI, MicroDVD, MPL2, SubViewer, .sup, .sub/.idx) | 2.5 | each sample format displays (done: found next to the video and moved to mpv; SAMI and MicroDVD load as tracks in `MpvPlayerTest`) |
+| 2.10 | Local HTTP bridge so mpv plays network shares | 2.4 | WMV from an SMB share plays and seeks (built: `MediaHttpBridge` with range requests; not yet tried against a real share) |
+| 2.11 | Upscaling shaders (Anime4K, FSR) | 2.7 | toggle works in HW+ and SW (built: Upscaling in the decoder sheet on mpv; needs a visual check on the phone) |
+| 2.12 | Engine test suite: every sample on both engines (first frame, audio, subtitles, seek) | 2.5 | runs on the emulator and in CI (done: `engine/mpv` `MpvPlayerTest`, passes on the emulator; joins `connectedDebugAndroidTest` in CI) |
 | v0.2 | Release | 2.7 to 2.12 | |
 
 ### M3 Subtitles and audio, v0.3
