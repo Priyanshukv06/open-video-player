@@ -31,6 +31,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.listen
 import coil3.compose.AsyncImage
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.feature.player.extensions.isAudioOnly
 
 /** Audio files have no picture, so show the cover and title instead of a black screen. */
 @Composable
@@ -111,10 +112,3 @@ private fun Cover(metadata: MediaMetadata) {
 }
 
 private const val COVER_SIZE = 200
-
-private fun Player.isAudioOnly(): Boolean {
-    if (!isCommandAvailable(Player.COMMAND_GET_TRACKS)) return false
-    val groups = currentTracks.groups
-    return groups.any { it.type == C.TRACK_TYPE_AUDIO } &&
-        groups.none { it.type == C.TRACK_TYPE_VIDEO }
-}

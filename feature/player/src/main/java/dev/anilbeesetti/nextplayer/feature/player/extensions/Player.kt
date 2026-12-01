@@ -135,3 +135,11 @@ fun Player.setIsScrubbingModeEnabled(enabled: Boolean) {
         is MpvPlayer -> this.scrubbing = enabled
     }
 }
+
+/** True for files with sound but no picture, such as music. */
+fun Player.isAudioOnly(): Boolean {
+    if (!isCommandAvailable(Player.COMMAND_GET_TRACKS)) return false
+    val groups = currentTracks.groups
+    return groups.any { it.type == C.TRACK_TYPE_AUDIO } &&
+        groups.none { it.type == C.TRACK_TYPE_VIDEO }
+}
