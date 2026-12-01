@@ -1004,6 +1004,14 @@ class MpvPlayer(context: Context, private val config: MpvConfig = MpvConfig()) :
         )
     }
 
+    /** Codecs sent undecoded to the audio output, such as `ac3` or `dts`; empty decodes all. */
+    fun setAudioPassthrough(codecs: List<String>) {
+        MPVLib.setPropertyString(
+            "audio-spdif",
+            codecs.joinToString(separator = ","),
+        )
+    }
+
     /** GLSL shader files applied to the video in order; empty turns shaders off. */
     fun setShaders(paths: List<String>) {
         MPVLib.command(

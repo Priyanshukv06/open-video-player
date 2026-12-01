@@ -89,6 +89,7 @@ import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.SwipeVertical
@@ -131,6 +132,7 @@ object NextIcons {
     val FontSize = Icons.Rounded.FormatSize
     val Headset = Icons.Rounded.Headset
     val HeadsetOff = Icons.Rounded.HeadsetOff
+    val SurroundSound = Icons.Rounded.SurroundSound
     val Info = Icons.Rounded.Info
     val Home = Icons.Rounded.Home
     val HomeOutline = Icons.Outlined.Home

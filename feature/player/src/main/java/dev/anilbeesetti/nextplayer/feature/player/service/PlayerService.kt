@@ -103,6 +103,7 @@ import dev.anilbeesetti.nextplayer.feature.player.service.engine.Media3EngineExt
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.MpvEngineExtensions
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.chooseEngine
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.isUnsupportedByMedia3
+import dev.anilbeesetti.nextplayer.feature.player.service.engine.mpvPassthroughCodecs
 import dev.anilbeesetti.nextplayer.feature.player.utils.hasApiPosition
 import dev.anilbeesetti.nextplayer.feature.player.utils.isExplicitPlaylistItem
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager
@@ -369,6 +370,9 @@ class PlayerService : MediaSessionService() {
         val metadata = item.mediaMetadata
         (mediaSession?.player as? MpvPlayer)?.let { mpv ->
             mpv.setHwdec((metadata.videoDecoderMode ?: DecoderMode.AUTO).mpvHwdec())
+            mpv.setAudioPassthrough(
+                if (playerPreferences.audioPassthrough) mpvPassthroughCodecs(this) else emptyList(),
+            )
             applyUpscaler(
                 mpv,
                 playerPreferences.upscaler,
@@ -1543,6 +1547,7 @@ class PlayerService : MediaSessionService() {
         val renderersFactory = DelayedAudioRenderersFactory(
             context = applicationContext,
             audioDelay = audioDelay,
+            allowPassthrough = { playerPreferences.audioPassthrough },
         ).setDecoderManager(decoderManager = decoderManager)
 
         trackSelector = DefaultTrackSelector(applicationContext).apply {

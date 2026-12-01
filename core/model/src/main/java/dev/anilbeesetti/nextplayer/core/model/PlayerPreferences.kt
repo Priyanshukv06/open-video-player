@@ -76,6 +76,8 @@ data class PlayerPreferences(
     val audioEffects: AudioEffects = AudioEffects(),
     /** Extra audio delay per Bluetooth device name, added to each file's own delay. */
     val bluetoothAudioDelays: Map<String, Long> = emptyMap(),
+    /** Sends AC-3, E-AC-3 and DTS undecoded to outputs that accept them, such as a receiver. */
+    val audioPassthrough: Boolean = true,
 ) {
 
     companion object {

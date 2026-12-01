@@ -1,6 +1,10 @@
 package dev.anilbeesetti.nextplayer.feature.player.service.engine
 
+import android.content.Context
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.audio.AudioCapabilities
 import dev.anilbeesetti.nextplayer.core.model.AudioEffects
 import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.core.model.VideoAdjustments
@@ -48,3 +52,26 @@ internal class MpvEngineExtensions(private val player: MpvPlayer) : EngineExtens
 
     override fun release() = Unit
 }
+
+/** mpv's `audio-spdif` names for the encodings an output can take undecoded. */
+private val MPV_SPDIF_CODECS = mapOf(
+    C.ENCODING_AC3 to "ac3",
+    C.ENCODING_E_AC3 to "eac3",
+    C.ENCODING_DTS to "dts",
+    C.ENCODING_DTS_HD to "dts-hd",
+    C.ENCODING_DOLBY_TRUEHD to "truehd",
+)
+
+/** The codecs the current audio output accepts undecoded, as Media3 detects them. */
+@UnstableApi
+internal fun mpvPassthroughCodecs(context: Context): List<String> = AudioCapabilities
+    .getCapabilities(
+        context,
+        AudioAttributes.DEFAULT,
+        null,
+    )
+    .toMpvSpdifCodecs()
+
+@UnstableApi
+internal fun AudioCapabilities.toMpvSpdifCodecs(): List<String> =
+    MPV_SPDIF_CODECS.filterKeys(::supportsEncoding).values.toList()

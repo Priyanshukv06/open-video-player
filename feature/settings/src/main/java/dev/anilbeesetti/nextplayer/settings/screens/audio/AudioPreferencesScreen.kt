@@ -144,6 +144,13 @@ private fun AudioPreferencesScreenContent(
                     icon = NextIcons.VolumeUp,
                     isChecked = state.preferences.enableVolumeBoost,
                     onClick = { onAction(AudioPreferencesUiEvent.ToggleVolumeBoost) },
+                )
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.audio_passthrough),
+                    description = stringResource(id = R.string.audio_passthrough_desc),
+                    icon = NextIcons.SurroundSound,
+                    isChecked = state.preferences.audioPassthrough,
+                    onClick = { onAction(AudioPreferencesUiEvent.ToggleAudioPassthrough) },
                     isLastItem = true,
                 )
             }

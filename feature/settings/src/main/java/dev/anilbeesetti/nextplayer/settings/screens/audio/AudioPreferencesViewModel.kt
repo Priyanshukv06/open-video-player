@@ -54,6 +54,8 @@ class AudioPreferencesViewModel(
             is AudioPreferencesUiEvent.ToggleRequireAudioFocus -> toggleRequireAudioFocus()
 
             is AudioPreferencesUiEvent.ToggleVolumeBoost -> toggleVolumeBoost()
+
+            is AudioPreferencesUiEvent.ToggleAudioPassthrough -> toggleAudioPassthrough()
         }
     }
 
@@ -100,6 +102,14 @@ class AudioPreferencesViewModel(
             }
         }
     }
+
+    private fun toggleAudioPassthrough() {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(audioPassthrough = !it.audioPassthrough)
+            }
+        }
+    }
 }
 
 @Stable
@@ -121,4 +131,5 @@ sealed interface AudioPreferencesUiEvent {
     data object ToggleShowSystemVolumePanel : AudioPreferencesUiEvent
     data object ToggleRequireAudioFocus : AudioPreferencesUiEvent
     data object ToggleVolumeBoost : AudioPreferencesUiEvent
+    data object ToggleAudioPassthrough : AudioPreferencesUiEvent
 }

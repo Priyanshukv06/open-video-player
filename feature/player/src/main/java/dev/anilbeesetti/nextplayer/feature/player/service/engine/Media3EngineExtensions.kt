@@ -4,6 +4,8 @@ import android.content.Context
 import android.media.audiofx.LoudnessEnhancer
 import android.os.Looper
 import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Brightness
@@ -173,10 +175,16 @@ internal class AudioDelay {
     var delayUs: Long = 0
 }
 
-/** NextLib's renderers with an audio sink that can move the audio against the picture. */
+/**
+ * NextLib's renderers with an audio sink that can move the audio against the picture, and that
+ * decodes Dolby and DTS audio itself while [allowPassthrough] is false.
+ */
 @UnstableApi
-internal class DelayedAudioRenderersFactory(context: Context, private val audioDelay: AudioDelay) :
-    NextRenderersFactory(context) {
+internal class DelayedAudioRenderersFactory(
+    context: Context,
+    private val audioDelay: AudioDelay,
+    private val allowPassthrough: () -> Boolean,
+) : NextRenderersFactory(context) {
     override fun buildAudioSink(
         context: Context,
         enableFloatOutput: Boolean,
@@ -187,10 +195,30 @@ internal class DelayedAudioRenderersFactory(context: Context, private val audioD
         enableAudioTrackPlaybackParams,
     )?.let { sink ->
         DelayedAudioSink(
-            sink = sink,
+            sink = PassthroughSwitchAudioSink(
+                sink = sink,
+                allowPassthrough = allowPassthrough,
+            ),
             audioDelay = audioDelay,
         )
     }
+}
+
+/** Refusing encoded audio such as AC-3 or DTS makes the renderer decode it to PCM instead. */
+@UnstableApi
+internal class PassthroughSwitchAudioSink(
+    sink: AudioSink,
+    private val allowPassthrough: () -> Boolean,
+) : ForwardingAudioSink(sink) {
+    override fun supportsFormat(format: Format): Boolean =
+        getFormatSupport(format) != AudioSink.SINK_FORMAT_UNSUPPORTED
+
+    override fun getFormatSupport(format: Format): Int =
+        if (format.sampleMimeType == MimeTypes.AUDIO_RAW || allowPassthrough()) {
+            super.getFormatSupport(format)
+        } else {
+            AudioSink.SINK_FORMAT_UNSUPPORTED
+        }
 }
 
 /**

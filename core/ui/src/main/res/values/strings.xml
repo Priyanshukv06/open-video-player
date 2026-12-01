@@ -205,6 +205,8 @@
     <string name="kids_lock_off">Kids lock off</string>
     <string name="audio_delay">Audio delay</string>
     <string name="bluetooth_audio_delay">Extra delay for %1$s</string>
+    <string name="audio_passthrough">Audio passthrough</string>
+    <string name="audio_passthrough_desc">Send Dolby and DTS audio undecoded to a TV or receiver that supports it</string>
     <string name="engine">Engine</string>
     <string name="playback_engine">Playback engine</string>
     <string name="engine_auto">Auto</string>
