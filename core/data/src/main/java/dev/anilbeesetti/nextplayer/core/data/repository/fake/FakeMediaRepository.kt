@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.core.data.repository.fake
 import android.net.Uri
 import dev.anilbeesetti.nextplayer.core.data.models.VideoState
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
+import dev.anilbeesetti.nextplayer.core.model.Bookmark
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
@@ -10,6 +11,7 @@ import dev.anilbeesetti.nextplayer.core.model.Video
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 class FakeMediaRepository : MediaRepository {
 
@@ -96,5 +98,26 @@ class FakeMediaRepository : MediaRepository {
     }
 
     override suspend fun updateAudioDecoderMode(uri: String, mode: String?) {
+    }
+
+    private val savedBookmarks = MutableStateFlow(emptyList<Bookmark>())
+
+    override fun bookmarks(uri: String): Flow<List<Bookmark>> =
+        savedBookmarks.map { all -> all.filter { it.uri == uri }.sortedBy { it.positionMs } }
+
+    override suspend fun addBookmark(uri: String, positionMs: Long, label: String?) {
+        savedBookmarks.update {
+            it + Bookmark(
+                id = (it.maxOfOrNull { bookmark -> bookmark.id } ?: 0) + 1,
+                uri = uri,
+                positionMs = positionMs,
+                label = label,
+                createdAt = 0,
+            )
+        }
+    }
+
+    override suspend fun deleteBookmark(id: Long) {
+        savedBookmarks.update { bookmarks -> bookmarks.filterNot { it.id == id } }
     }
 }

@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.core.data.repository
 
 import android.net.Uri
 import dev.anilbeesetti.nextplayer.core.data.models.VideoState
+import dev.anilbeesetti.nextplayer.core.model.Bookmark
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
@@ -77,4 +78,9 @@ interface MediaRepository {
     suspend fun updateEngine(uri: String, engine: PlaybackEngine?)
     suspend fun updateVideoDecoderMode(uri: String, mode: String?)
     suspend fun updateAudioDecoderMode(uri: String, mode: String?)
+
+    /** Bookmarks of [uri], earliest first. */
+    fun bookmarks(uri: String): Flow<List<Bookmark>>
+    suspend fun addBookmark(uri: String, positionMs: Long, label: String? = null)
+    suspend fun deleteBookmark(id: Long)
 }

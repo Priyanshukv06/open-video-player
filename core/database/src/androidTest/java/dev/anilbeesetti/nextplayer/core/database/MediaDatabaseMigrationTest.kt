@@ -140,6 +140,36 @@ class MediaDatabaseMigrationTest {
     }
 
     @Test
+    fun migrate15To16_addsBookmarks() {
+        helper.createDatabase(
+            name = "bookmark-migration",
+            version = 15,
+        ).close()
+        helper.runMigrationsAndValidate(
+            name = "bookmark-migration",
+            version = 16,
+            validateDroppedTables = true,
+            MediaDatabase.MIGRATION_15_16,
+        ).use { db ->
+            db.execSQL(
+                sql = "INSERT INTO bookmark (uri, position_ms, label, created_at) " +
+                    "VALUES ('content://video/one', 5000, NULL, 1)",
+            )
+            db.query(query = "SELECT uri, position_ms FROM bookmark").use { cursor ->
+                check(cursor.moveToFirst())
+                assertEquals(
+                    "content://video/one",
+                    cursor.getString(0),
+                )
+                assertEquals(
+                    5000L,
+                    cursor.getLong(1),
+                )
+            }
+        }
+    }
+
+    @Test
     fun migrate14To15_keepsStateAndAddsEmptyPerFileChoices() {
         helper.createDatabase(
             name = "engine-migration",

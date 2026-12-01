@@ -13,11 +13,14 @@ import dev.anilbeesetti.nextplayer.core.data.mappers.toVideoState
 import dev.anilbeesetti.nextplayer.core.data.mappers.toVideoStreamInfo
 import dev.anilbeesetti.nextplayer.core.data.models.VideoState
 import dev.anilbeesetti.nextplayer.core.database.converter.UriListConverter
+import dev.anilbeesetti.nextplayer.core.database.dao.BookmarkDao
 import dev.anilbeesetti.nextplayer.core.database.dao.MediumStateDao
+import dev.anilbeesetti.nextplayer.core.database.entities.BookmarkEntity
 import dev.anilbeesetti.nextplayer.core.database.entities.MediumStateEntity
 import dev.anilbeesetti.nextplayer.core.datastore.datasource.AppPreferencesDataSource
 import dev.anilbeesetti.nextplayer.core.media.network.NetworkUri
 import dev.anilbeesetti.nextplayer.core.media.services.MediaService
+import dev.anilbeesetti.nextplayer.core.model.Bookmark
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
@@ -38,6 +41,7 @@ import org.koin.core.annotation.Factory
 @Factory
 class LocalMediaRepository(
     private val mediumStateDao: MediumStateDao,
+    private val bookmarkDao: BookmarkDao,
     private val mediaService: MediaService,
     private val appPreferencesDataSource: AppPreferencesDataSource,
     private val context: Context,
@@ -222,6 +226,32 @@ class LocalMediaRepository(
     override suspend fun updateAudioDecoderMode(uri: String, mode: String?) {
         mediumStateDao.update(uri = uri) { it.copy(audioDecoderMode = mode) }
     }
+
+    override fun bookmarks(uri: String): Flow<List<Bookmark>> =
+        bookmarkDao.observe(uri).map { rows ->
+            rows.map {
+                Bookmark(
+                    id = it.id,
+                    uri = it.uri,
+                    positionMs = it.positionMs,
+                    label = it.label,
+                    createdAt = it.createdAt,
+                )
+            }
+        }
+
+    override suspend fun addBookmark(uri: String, positionMs: Long, label: String?) {
+        bookmarkDao.insert(
+            BookmarkEntity(
+                uri = uri,
+                positionMs = positionMs.coerceAtLeast(0),
+                label = label,
+                createdAt = System.currentTimeMillis(),
+            ),
+        )
+    }
+
+    override suspend fun deleteBookmark(id: Long) = bookmarkDao.delete(id)
 
     private fun Uri.isVaultUri(): Boolean {
         if (scheme != "content" || authority != "${context.packageName}.fileprovider") return false

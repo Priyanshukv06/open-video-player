@@ -4,10 +4,12 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import dev.anilbeesetti.nextplayer.core.database.dao.BookmarkDao
 import dev.anilbeesetti.nextplayer.core.database.dao.HiddenVideoDao
 import dev.anilbeesetti.nextplayer.core.database.dao.MediumStateDao
 import dev.anilbeesetti.nextplayer.core.database.dao.NetworkConnectionDao
 import dev.anilbeesetti.nextplayer.core.database.dao.PlaylistDao
+import dev.anilbeesetti.nextplayer.core.database.entities.BookmarkEntity
 import dev.anilbeesetti.nextplayer.core.database.entities.HiddenVideoEntity
 import dev.anilbeesetti.nextplayer.core.database.entities.MediumStateEntity
 import dev.anilbeesetti.nextplayer.core.database.entities.NetworkConnectionEntity
@@ -21,8 +23,9 @@ import dev.anilbeesetti.nextplayer.core.database.entities.PlaylistItemEntity
         NetworkConnectionEntity::class,
         PlaylistEntity::class,
         PlaylistItemEntity::class,
+        BookmarkEntity::class,
     ],
-    version = 15,
+    version = 16,
     exportSchema = true,
 )
 abstract class MediaDatabase : RoomDatabase() {
@@ -34,6 +37,7 @@ abstract class MediaDatabase : RoomDatabase() {
     abstract fun networkConnectionDao(): NetworkConnectionDao
 
     abstract fun playlistDao(): PlaylistDao
+    abstract fun bookmarkDao(): BookmarkDao
 
     companion object {
         const val DATABASE_NAME = "media_db"
@@ -464,6 +468,25 @@ abstract class MediaDatabase : RoomDatabase() {
                 db.execSQL(
                     sql = "CREATE UNIQUE INDEX `index_playlist_item_playlist_id_position` " +
                         "ON `playlist_item` (`playlist_id`, `position`)",
+                )
+            }
+        }
+
+        /** Bookmarks: saved spots in videos. */
+        val MIGRATION_15_16 = object : Migration(
+            15,
+            16,
+        ) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    sql = "CREATE TABLE IF NOT EXISTS `bookmark` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `uri` TEXT NOT NULL, " +
+                        "`position_ms` INTEGER NOT NULL, `label` TEXT, " +
+                        "`created_at` INTEGER NOT NULL)",
+                )
+                db.execSQL(
+                    sql = "CREATE INDEX IF NOT EXISTS `index_bookmark_uri` " +
+                        "ON `bookmark` (`uri`)",
                 )
             }
         }
