@@ -1,0 +1,6 @@
+Second engine and new player tools:
+* The mpv engine plays WMV, RMVB, Theora and other files Media3 can't. The app switches by itself, or pick the engine for any file
+* SAMI, MicroDVD and MPL2 subtitles, and two subtitle tracks at once on mpv
+* Anime4K and FSR upscaling on mpv
+* Audio delay and A-B repeat, remembered per file
+* Night mode, quick mute and kids lock

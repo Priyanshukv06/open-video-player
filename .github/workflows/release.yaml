@@ -55,6 +55,8 @@ jobs:
         run: |
           flags=""
           case "$GITHUB_REF_NAME" in *-*) flags="--prerelease" ;; esac
+          # The notes are the F-Droid changelog for the version code being released.
+          code=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)
           gh release create "$GITHUB_REF_NAME" dist/*.apk $flags \
             --title "Open Video Player ${GITHUB_REF_NAME#v}" \
-            --notes-file fastlane/metadata/android/en-US/changelogs/1.txt
+            --notes-file "fastlane/metadata/android/en-US/changelogs/${code}.txt"
