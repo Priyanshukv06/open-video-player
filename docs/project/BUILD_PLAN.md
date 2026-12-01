@@ -264,7 +264,7 @@ Already in Next Player, so no work: playback through Media3 + NextLib with the H
 | 2.3 | `MpvPlayer` on `SimpleBasePlayer`: play, pause, seek, tracks, speed, volume, playlists | 1.1, 2.2 | notification and PiP controls work with mpv (done: also audio focus and headset unplug; notification and PiP still to check on the phone) |
 | 2.4 | Engine selector in `PlayerService`, including switching in the middle of a file | 2.3 | manual engine switch keeps position and tracks (done: Engine section in the decoder sheet, remembered per file, plus Settings, Player, Playback engine; position kept on the emulator) |
 | 2.5 | Auto-fallback rules (DESIGN section 3) | 2.4, 0.6 | every sample opens on the right engine without user action (done: by file type, by subtitle type, and on Media3 container errors or failed decoders; `EngineChooserTest`) |
-| 2.6 | mpv side of the extensions: delays, A-B, video adjustments, frame step, screenshot | 2.3, 1.3, 1.4 | same controls work on both engines (partly done: delays, A-B and boost; video adjustments, frame step and screenshot have no UI on either engine yet) |
+| 2.6 | mpv side of the extensions: delays, A-B, video adjustments, frame step, screenshot | 2.3, 1.3, 1.4 | same controls work on both engines (done: delays, A-B, boost, picture adjustments, frame step and screenshot on both engines; gamma is mpv only) |
 | 2.7 | HW / HW+ / SW modes on mpv, one shared decoder button | 2.4 | modes switch without restarting the file (done: HW and HW+ use `mediacodec-copy`, SW uses `no`; zero-copy `mediacodec` is left out because it can't draw subtitles) |
 | 2.8 | Dual subtitles | 2.6 | two tracks shown at once (done: "Second subtitle" in the subtitle sheet on mpv; still to check on the phone) |
 | 2.9 | Subtitle formats Media3 lacks (SAMI, MicroDVD, MPL2, SubViewer, .sup, .sub/.idx) | 2.5 | each sample format displays (done: found next to the video and moved to mpv; SAMI and MicroDVD load as tracks in `MpvPlayerTest`) |
@@ -277,25 +277,25 @@ Already in Next Player, so no work: playback through Media3 + NextLib with the H
 
 | ID | Task | Needs | Done when |
 |---|---|---|---|
-| 3.1 | OpenSubtitles search and download (hash first, then name), optional sign-in, cache | D4, 0.7 | a sample movie finds and loads subtitles |
-| 3.2 | Subtitle gestures: jump to previous/next line, drag to move, pinch to resize | 2.6 | works on both engines |
-| 3.3 | Equalizer, bass boost, presets | 1.1, 2.6 | same preset sounds alike on both engines |
-| 3.4 | Night audio (range compression) | 3.3 | quiet speech audible without loud peaks |
-| 3.5 | AC-3/E-AC-3/DTS passthrough setting | 2.4 | passthrough on a TV emulator or device |
-| 3.6 | Bookmarks | 1.2 | add, list, jump |
-| 3.7 | Screenshot and frame step controls | 2.6 | screenshot saved to Pictures |
-| 3.8 | Remember audio delay per Bluetooth device | 1.3 | offset returns when the device reconnects |
+| 3.1 | OpenSubtitles search and download (hash first, then name), optional sign-in, cache | D4, 0.7 | a sample movie finds and loads subtitles (built: hash and name search, download into app storage; needs `OPENSUBTITLES_API_KEY`; no sign-in yet) |
+| 3.2 | Subtitle gestures: jump to previous/next line, drag to move, pinch to resize | 2.6 | works on both engines (built: on a subtitle, swipe left or right for the next or previous line, pinch to resize, drag to move; on mpv the gestures use the band where it draws subtitles) |
+| 3.3 | Equalizer, bass boost, presets | 1.1, 2.6 | same preset sounds alike on both engines (built: 10 bands, presets and bass boost in the audio sheet; still to compare by ear on the phone) |
+| 3.4 | Night audio (range compression) | 3.3 | quiet speech audible without loud peaks (built: compressor on both engines; ear check on the phone) |
+| 3.5 | AC-3/E-AC-3/DTS passthrough setting | 2.4 | passthrough on a TV emulator or device (built: Settings, Audio, Audio passthrough; Media3 decodes encoded audio when it is off, mpv gets `audio-spdif` for what the output accepts) |
+| 3.6 | Bookmarks | 1.2 | add, list, jump (done: per-file bookmarks in the More menu) |
+| 3.7 | Screenshot and frame step controls | 2.6 | screenshot saved to Pictures (done: Pictures/Open Video Player; frame step both ways) |
+| 3.8 | Remember audio delay per Bluetooth device | 1.3 | offset returns when the device reconnects (built: extra delay per Bluetooth device in the audio sheet; needs a Bluetooth device to check) |
 | v0.3 | Release | 3.1 to 3.8 | |
 
 ### M4 Multitasking, v1.0
 
 | ID | Task | Needs | Done when |
 |---|---|---|---|
-| 4.1 | Popup window (overlay, drag, resize) | 2.4 | works over other apps with both engines |
-| 4.2 | App lock on launch, reusing the vault PIN | 0.7 | app asks for PIN or fingerprint at start |
-| 4.3 | Customisable control bar | 2.8, 3.7 | buttons can be added, removed and reordered |
-| 4.4 | Audio-file mode (simple screen for MP3, FLAC and other audio) | 2.4 | audio plays with background controls |
-| 4.5 | F-Droid build recipe (native libraries from source) and our fastlane metadata | D5, v0.2 | recipe builds on F-Droid's build server |
+| 4.1 | Popup window (overlay, drag, resize) | 2.4 | works over other apps with both engines (built: More, Popup player, with drag, pinch, play and pause, full player and close; asks for the overlay permission; check on the phone) |
+| 4.2 | App lock on launch, reusing the vault PIN | 0.7 | app asks for PIN or fingerprint at start (built: Vault settings, Lock the app; locks again after a minute in the background) |
+| 4.3 | Customisable control bar | 2.8, 3.7 | buttons can be added, removed and reordered (built: Settings, Player, Control bar buttons; More menu actions can go on the bar) |
+| 4.4 | Audio-file mode (simple screen for MP3, FLAC and other audio) | 2.4 | audio plays with background controls (built: audio files open from other apps, show their cover and keep playing in the background) |
+| 4.5 | F-Droid build recipe (native libraries from source) and our fastlane metadata | D5, v0.2 | recipe builds on F-Droid's build server (draft: [FDROID.md](FDROID.md); building the native libraries from source is still open) |
 | v1.0 | Release and F-Droid submission | v0.3, 4.1 to 4.5 | |
 
 ### M5 Extras
@@ -305,5 +305,5 @@ Already in Next Player, so no work: playback through Media3 + NextLib with the H
 | 5.1 | UPnP/DLNA server browsing (own SSDP and SOAP client) | 0.7 | a DLNA server's videos list and play |
 | 5.2 | Cast to DLNA TVs | 5.1, 2.10 | a local file plays on a DLNA renderer |
 | 5.3 | Chromecast (open Cast V2 client) | 2.10 | compatible file plays on a Chromecast |
-| 5.4 | Trim video, extract audio to M4A (Media3 Transformer) | 0.7 | output plays in the app |
-| 5.5 | Android TV polish (focus, frame-rate matching settings) | v0.2 | full flow works with a D-pad only |
+| 5.4 | Trim video, extract audio to M4A (Media3 Transformer) | 0.7 | output plays in the app (built: More, Trim and save, to Movies or Music/Open Video Player; check on the phone) |
+| 5.5 | Android TV polish (focus, frame-rate matching settings) | v0.2 | full flow works with a D-pad only (partly: Settings, Player, Match refresh rate; D-pad flow still to check on a TV emulator) |
