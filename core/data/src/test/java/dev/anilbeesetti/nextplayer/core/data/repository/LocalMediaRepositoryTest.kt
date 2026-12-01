@@ -73,9 +73,10 @@ class LocalMediaRepositoryTest {
         }
         val repository = LocalMediaRepository(
             mediumStateDao = dao,
+            bookmarkDao = database.bookmarkDao(),
             mediaService = mediaService,
             appPreferencesDataSource = preferences,
-            RuntimeEnvironment.getApplication(),
+            context = RuntimeEnvironment.getApplication(),
         )
         val networkUri = "smb://example.com/films/movie.mkv?cid=1"
         val adHocUri = "smb://example.com/share/movie.mkv"
