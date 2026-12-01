@@ -205,6 +205,12 @@
     <string name="kids_lock_off">Kids lock off</string>
     <string name="audio_delay">Audio delay</string>
     <string name="bluetooth_audio_delay">Extra delay for %1$s</string>
+    <string name="control_bar_buttons">Control bar buttons</string>
+    <string name="control_bar_buttons_description">Choose and order the buttons under the seek bar</string>
+    <string name="picture_in_picture">Picture-in-picture</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
     <string name="audio_passthrough">Audio passthrough</string>
     <string name="audio_passthrough_desc">Send Dolby and DTS audio undecoded to a TV or receiver that supports it</string>
     <string name="engine">Engine</string>

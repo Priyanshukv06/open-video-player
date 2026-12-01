@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -45,9 +46,12 @@ import androidx.media3.common.util.Util.getStringForTime
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.model.ControlButton
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
+import dev.anilbeesetti.nextplayer.core.ui.extensions.labelRes
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
@@ -62,6 +66,18 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlay
 import dev.anilbeesetti.nextplayer.feature.player.ui.titleOrDefault
 
 private const val MILLISECONDS_PER_SECOND = 1_000L
+
+/** Icons of the buttons that open or do what their More menu entry does. */
+private fun ControlButton.icon(isMuted: Boolean): ImageVector = when (this) {
+    ControlButton.SCREENSHOT -> NextIcons.Screenshot
+    ControlButton.MUTE -> if (isMuted) NextIcons.VolumeUp else NextIcons.VolumeOff
+    ControlButton.NIGHT_MODE -> NextIcons.DarkMode
+    ControlButton.SLEEP_TIMER -> NextIcons.Timer
+    ControlButton.AB_REPEAT -> NextIcons.Loop
+    ControlButton.FRAME_STEP -> NextIcons.FrameStep
+    ControlButton.BOOKMARKS -> NextIcons.Bookmark
+    else -> NextIcons.Picture
+}
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -84,6 +100,9 @@ fun ControlsBottomView(
     onPlayInBackgroundClick: () -> Unit,
     onSeek: (Long) -> Unit,
     onSeekEnd: () -> Unit,
+    buttons: List<ControlButton> = ControlButton.DEFAULTS,
+    isMuted: Boolean = false,
+    onControlButtonClick: (ControlButton) -> Unit = {},
 ) {
     val systemBarsPadding = WindowInsets.systemBars.union(
         WindowInsets.displayCutout,
@@ -231,37 +250,55 @@ fun ControlsBottomView(
                     alignment = controlsAlignment,
                 ),
             ) {
-                PlayerButton(onClick = onLockControlsClick) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_lock_open),
-                        contentDescription = null,
-                    )
-                }
-                PlayerButton(
-                    onClick = onVideoContentScaleClick,
-                    onLongClick = onVideoContentScaleLongClick,
-                ) {
-                    Icon(
-                        painter = painterResource(videoContentScale.drawableRes()),
-                        contentDescription = null,
-                    )
-                }
-                if (isPipSupported) {
-                    PlayerButton(onClick = onPictureInPictureClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_pip),
-                            contentDescription = null,
-                        )
+                buttons.forEach { button ->
+                    when (button) {
+                        ControlButton.LOCK -> PlayerButton(onClick = onLockControlsClick) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_lock_open),
+                                contentDescription = stringResource(button.labelRes),
+                            )
+                        }
+
+                        ControlButton.CONTENT_SCALE -> PlayerButton(
+                            onClick = onVideoContentScaleClick,
+                            onLongClick = onVideoContentScaleLongClick,
+                        ) {
+                            Icon(
+                                painter = painterResource(videoContentScale.drawableRes()),
+                                contentDescription = stringResource(button.labelRes),
+                            )
+                        }
+
+                        ControlButton.PICTURE_IN_PICTURE -> if (isPipSupported) {
+                            PlayerButton(onClick = onPictureInPictureClick) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_pip),
+                                    contentDescription = stringResource(button.labelRes),
+                                )
+                            }
+                        }
+
+                        ControlButton.BACKGROUND_PLAY -> PlayerButton(
+                            onClick = onPlayInBackgroundClick,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_headset),
+                                contentDescription = stringResource(button.labelRes),
+                            )
+                        }
+
+                        ControlButton.LOOP -> LoopButton(player = player)
+
+                        ControlButton.SHUFFLE -> ShuffleButton(player = player)
+
+                        else -> PlayerButton(onClick = { onControlButtonClick(button) }) {
+                            Icon(
+                                imageVector = button.icon(isMuted = isMuted),
+                                contentDescription = stringResource(button.labelRes),
+                            )
+                        }
                     }
                 }
-                PlayerButton(onClick = onPlayInBackgroundClick) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_headset),
-                        contentDescription = null,
-                    )
-                }
-                LoopButton(player = player)
-                ShuffleButton(player = player)
                 if (useCompactControls) {
                     PlaybackSpeedButton(
                         player = player,

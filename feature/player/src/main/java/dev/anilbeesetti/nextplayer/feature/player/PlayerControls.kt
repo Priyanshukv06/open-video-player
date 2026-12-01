@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
+import dev.anilbeesetti.nextplayer.core.model.ControlButton
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.feature.player.extensions.nameRes
@@ -51,6 +52,8 @@ fun PlayerControls(
     onToggleTimeDisplay: () -> Unit,
     onPictureInPictureClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isMuted: Boolean = false,
+    onControlButtonClick: (ControlButton) -> Unit = {},
     middleControlsModifier: Modifier = Modifier,
 ) {
     Box(
@@ -112,6 +115,9 @@ fun PlayerControls(
                         onShowOverlay(OverlayView.VIDEO_CONTENT_SCALE)
                     },
                     onPictureInPictureClick = onPictureInPictureClick,
+                    buttons = playerPreferences.controlBarButtons,
+                    isMuted = isMuted,
+                    onControlButtonClick = onControlButtonClick,
                 )
             }
         }

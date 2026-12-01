@@ -78,6 +78,8 @@ data class PlayerPreferences(
     val bluetoothAudioDelays: Map<String, Long> = emptyMap(),
     /** Sends AC-3, E-AC-3 and DTS undecoded to outputs that accept them, such as a receiver. */
     val audioPassthrough: Boolean = true,
+    /** The buttons under the seek bar, in order. */
+    val controlBarButtons: List<ControlButton> = ControlButton.DEFAULTS,
 ) {
 
     companion object {

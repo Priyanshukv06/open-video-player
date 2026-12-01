@@ -33,6 +33,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.common.extensions.getMediaContentUri
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.model.ControlButton
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
@@ -202,6 +203,59 @@ internal fun MediaPlayerControls(
                 },
         ) {
             val inlineActionCount = inlineTopActionCount(maxWidth)
+            // Shared by the More menu and the buttons the user put on the control bar.
+            val onAbRepeatClick: () -> Unit = {
+                val message = when {
+                    state.abLoop.startMs == null -> R.string.ab_repeat_a_set
+                    state.abLoop.endMs == null -> R.string.ab_repeat_on
+                    else -> R.string.ab_repeat_off
+                }
+                onAction(PlayerAction.AbRepeatClick(positionMs = player.currentPosition))
+                Toast.makeText(
+                    context,
+                    message,
+                    Toast.LENGTH_SHORT,
+                ).show()
+                dismissOverlay()
+            }
+            val onMuteClick: () -> Unit = {
+                val mute = player.volume > 0f
+                player.volume = if (mute) 0f else 1f
+                Toast.makeText(
+                    context,
+                    if (mute) R.string.muted else R.string.unmuted,
+                    Toast.LENGTH_SHORT,
+                ).show()
+                dismissOverlay()
+            }
+            val onScreenshot: () -> Unit = {
+                dismissOverlay()
+                val title = player.mediaMetadata.title?.toString()
+                val positionMs = player.currentPosition
+                scope.launch {
+                    val bitmap = videoSurface?.view?.captureFrame()
+                    val folder = bitmap?.let {
+                        context.saveScreenshot(
+                            bitmap = it,
+                            name = screenshotName(
+                                title = title,
+                                positionMs = positionMs,
+                            ),
+                        )
+                    }
+                    Toast.makeText(
+                        context,
+                        folder?.let {
+                            context.getString(
+                                R.string.screenshot_saved,
+                                it,
+                            )
+                        }
+                            ?: context.getString(R.string.screenshot_failed),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
             if (mediaPresentationState.showBufferingIndicator) {
                 CircularProgressIndicator(
                     Modifier
@@ -246,6 +300,20 @@ internal fun MediaPlayerControls(
                     onPlayInBackgroundClick = { onAction(PlayerAction.PlayInBackground) },
                     onToggleTimeDisplay = { onAction(PlayerAction.ToggleTimeDisplay) },
                     onPictureInPictureClick = onPictureInPictureClick,
+                    isMuted = isMuted,
+                    onControlButtonClick = { button ->
+                        when (button) {
+                            ControlButton.SCREENSHOT -> onScreenshot()
+                            ControlButton.MUTE -> onMuteClick()
+                            ControlButton.AB_REPEAT -> onAbRepeatClick()
+                            ControlButton.NIGHT_MODE -> showOverlay(OverlayView.NIGHT_MODE)
+                            ControlButton.SLEEP_TIMER -> showOverlay(OverlayView.SLEEP_TIMER)
+                            ControlButton.FRAME_STEP -> showOverlay(OverlayView.FRAME_STEP)
+                            ControlButton.BOOKMARKS -> showOverlay(OverlayView.BOOKMARKS)
+                            ControlButton.PICTURE -> showOverlay(OverlayView.PICTURE)
+                            else -> Unit
+                        }
+                    },
                     middleControlsModifier = Modifier.thenIf(condition = isTv) {
                         focusRequester(focusRequester = middleControlsFocusRequester)
                             .onFocusChanged { isMiddleControlsFocused = it.hasFocus }
@@ -318,34 +386,12 @@ internal fun MediaPlayerControls(
                     onAction(PlayerAction.SetSleepTimer(minutes = minutes))
                     dismissOverlay()
                 },
-                onAbRepeatClick = {
-                    val message = when {
-                        state.abLoop.startMs == null -> R.string.ab_repeat_a_set
-                        state.abLoop.endMs == null -> R.string.ab_repeat_on
-                        else -> R.string.ab_repeat_off
-                    }
-                    onAction(PlayerAction.AbRepeatClick(positionMs = player.currentPosition))
-                    Toast.makeText(
-                        context,
-                        message,
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                    dismissOverlay()
-                },
+                onAbRepeatClick = onAbRepeatClick,
                 nightMode = state.nightMode,
                 onNightModeChange = { onAction(PlayerAction.UpdateNightMode(it)) },
                 onSaveNightMode = { onAction(PlayerAction.SaveNightModeLevels) },
                 isMuted = isMuted,
-                onMuteClick = {
-                    val mute = player.volume > 0f
-                    player.volume = if (mute) 0f else 1f
-                    Toast.makeText(
-                        context,
-                        if (mute) R.string.muted else R.string.unmuted,
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                    dismissOverlay()
-                },
+                onMuteClick = onMuteClick,
                 engine = state.decoderServiceState.engine,
                 engineChoice = state.decoderServiceState.engineChoice,
                 onEngineSelected = {
@@ -374,34 +420,7 @@ internal fun MediaPlayerControls(
                 audioEffects = state.audioEffects,
                 onAudioEffectsChange = { onAction(PlayerAction.UpdateAudioEffects(it)) },
                 onSaveAudioEffects = { onAction(PlayerAction.SaveAudioEffects) },
-                onScreenshot = {
-                    dismissOverlay()
-                    val title = player.mediaMetadata.title?.toString()
-                    val positionMs = player.currentPosition
-                    scope.launch {
-                        val bitmap = videoSurface?.view?.captureFrame()
-                        val folder = bitmap?.let {
-                            context.saveScreenshot(
-                                bitmap = it,
-                                name = screenshotName(
-                                    title = title,
-                                    positionMs = positionMs,
-                                ),
-                            )
-                        }
-                        Toast.makeText(
-                            context,
-                            folder?.let {
-                                context.getString(
-                                    R.string.screenshot_saved,
-                                    it,
-                                )
-                            }
-                                ?: context.getString(R.string.screenshot_failed),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
-                },
+                onScreenshot = onScreenshot,
                 onAudioDelayChanged = { item, delay ->
                     onAction(
                         PlayerAction.SaveAudioDelay(

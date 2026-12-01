@@ -106,6 +106,18 @@ private fun PlayerPreferencesScreenContent(
                     onClick = { onAction(PlayerPreferencesUiEvent.ToggleUseMaterialYouControls) },
                     isFirstItem = true,
                 )
+                ClickablePreferenceItem(
+                    title = stringResource(id = R.string.control_bar_buttons),
+                    description = stringResource(id = R.string.control_bar_buttons_description),
+                    icon = NextIcons.Reorder,
+                    onClick = {
+                        onAction(
+                            PlayerPreferencesUiEvent.ShowDialog(
+                                PlayerPreferenceDialog.ControlBarButtonsDialog,
+                            ),
+                        )
+                    },
+                )
                 PreferenceSlider(
                     title = stringResource(R.string.controller_timeout),
                     description = if (state.preferences.controllerAutoHideTimeout == 0) {
@@ -339,6 +351,18 @@ private fun PlayerPreferencesScreenContent(
                             )
                         }
                     }
+                }
+
+                PlayerPreferenceDialog.ControlBarButtonsDialog -> {
+                    ControlBarButtonsDialog(
+                        buttons = state.preferences.controlBarButtons,
+                        onChange = {
+                            onAction(PlayerPreferencesUiEvent.UpdateControlBarButtons(it))
+                        },
+                        onDismiss = {
+                            onAction(PlayerPreferencesUiEvent.ShowDialog(value = null))
+                        },
+                    )
                 }
 
                 PlayerPreferenceDialog.ControlButtonsDialog -> {
