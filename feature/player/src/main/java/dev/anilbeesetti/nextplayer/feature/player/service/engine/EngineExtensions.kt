@@ -1,7 +1,9 @@
 package dev.anilbeesetti.nextplayer.feature.player.service.engine
 
 import androidx.media3.common.C
+import dev.anilbeesetti.nextplayer.core.model.AudioEffects
 import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
+import dev.anilbeesetti.nextplayer.core.model.VideoAdjustments
 
 /**
  * Playback features that Media3's `Player` interface doesn't cover. Every engine implements them
@@ -26,6 +28,15 @@ internal interface EngineExtensions {
     /** Loops the current item from [startMs] to [endMs]; [C.TIME_UNSET] clears the loop. */
     fun setAbLoop(startMs: Long, endMs: Long)
 
+    /** Brightness, contrast, saturation, hue and, where [EngineCapability.VIDEO_GAMMA], gamma. */
+    fun setVideoAdjustments(adjustments: VideoAdjustments)
+
+    /** Pauses and shows the next or previous frame. */
+    fun frameStep(forward: Boolean)
+
+    /** Equalizer, bass boost and night audio. */
+    fun setAudioEffects(effects: AudioEffects)
+
     fun release()
 }
 
@@ -34,6 +45,7 @@ enum class EngineCapability {
     SKIP_SILENCE,
     DUAL_SUBTITLES,
     SHADERS,
+    VIDEO_GAMMA,
 }
 
 val PlaybackEngine.capabilities: Set<EngineCapability>
@@ -41,6 +53,7 @@ val PlaybackEngine.capabilities: Set<EngineCapability>
         PlaybackEngine.MPV -> setOf(
             EngineCapability.DUAL_SUBTITLES,
             EngineCapability.SHADERS,
+            EngineCapability.VIDEO_GAMMA,
         )
 
         else -> setOf(EngineCapability.SKIP_SILENCE)

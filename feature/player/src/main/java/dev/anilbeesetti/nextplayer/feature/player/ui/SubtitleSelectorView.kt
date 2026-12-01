@@ -66,6 +66,7 @@ fun BoxScope.SubtitleSelectorView(
     onEvent: (SubtitleOptionsEvent) -> Unit = {},
     onDismiss: () -> Unit,
     showSecondarySubtitle: Boolean = false,
+    onSearchOnlineClick: () -> Unit = {},
 ) {
     var secondaryGroupId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(
@@ -157,6 +158,13 @@ fun BoxScope.SubtitleSelectorView(
                     onDismiss()
                 },
             ) { Text(text = stringResource(R.string.open_subtitle)) }
+            if (isOnlineSubtitleSearchAvailable) {
+                Spacer(modifier = Modifier.size(8.dp))
+                FilledTonalButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onSearchOnlineClick,
+                ) { Text(text = stringResource(R.string.search_online)) }
+            }
             Spacer(modifier = Modifier.size(16.dp))
             DelayInput(
                 value = subtitleOptionsState.delayMilliseconds,

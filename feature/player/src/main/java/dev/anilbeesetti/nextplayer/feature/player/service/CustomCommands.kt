@@ -6,8 +6,10 @@ import androidx.media3.common.C
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
+import dev.anilbeesetti.nextplayer.core.model.AudioEffects
 import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.core.model.Upscaler
+import dev.anilbeesetti.nextplayer.core.model.VideoAdjustments
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderRecoveryState
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderRecoveryStatus
@@ -42,6 +44,9 @@ enum class CustomCommands(val customAction: String) {
     GET_SECONDARY_SUBTITLE(customAction = "GET_SECONDARY_SUBTITLE"),
     SET_SECONDARY_SUBTITLE(customAction = "SET_SECONDARY_SUBTITLE"),
     SET_UPSCALER(customAction = "SET_UPSCALER"),
+    SET_VIDEO_ADJUSTMENTS(customAction = "SET_VIDEO_ADJUSTMENTS"),
+    FRAME_STEP(customAction = "FRAME_STEP"),
+    SET_AUDIO_EFFECTS(customAction = "SET_AUDIO_EFFECTS"),
     ;
 
     val sessionCommand = SessionCommand(
@@ -86,6 +91,12 @@ enum class CustomCommands(val customAction: String) {
         const val SURFACE_HEIGHT_KEY = "surface_height"
         const val SECONDARY_SUBTITLE_KEY = "secondary_subtitle"
         const val UPSCALER_KEY = "upscaler"
+        const val VIDEO_ADJUSTMENTS_KEY = "video_adjustments"
+        const val FRAME_STEP_FORWARD_KEY = "frame_step_forward"
+        const val EQUALIZER_ENABLED_KEY = "equalizer_enabled"
+        const val EQUALIZER_GAINS_KEY = "equalizer_gains"
+        const val BASS_BOOST_KEY = "bass_boost"
+        const val NIGHT_AUDIO_KEY = "night_audio"
     }
 }
 
@@ -313,6 +324,81 @@ fun MediaController.setUpscaler(upscaler: Upscaler) {
         },
     )
 }
+
+fun MediaController.setVideoAdjustments(adjustments: VideoAdjustments) {
+    sendCustomCommand(
+        CustomCommands.SET_VIDEO_ADJUSTMENTS.sessionCommand,
+        Bundle().apply {
+            putIntArray(
+                CustomCommands.VIDEO_ADJUSTMENTS_KEY,
+                adjustments.toIntArray(),
+            )
+        },
+    )
+}
+
+fun MediaController.frameStep(forward: Boolean) {
+    sendCustomCommand(
+        CustomCommands.FRAME_STEP.sessionCommand,
+        Bundle().apply {
+            putBoolean(
+                CustomCommands.FRAME_STEP_FORWARD_KEY,
+                forward,
+            )
+        },
+    )
+}
+
+internal fun VideoAdjustments.toIntArray(): IntArray = intArrayOf(
+    brightness,
+    contrast,
+    saturation,
+    gamma,
+    hue,
+)
+
+internal fun IntArray.toVideoAdjustments(): VideoAdjustments? = takeIf { it.size == 5 }?.let {
+    VideoAdjustments(
+        brightness = it[0],
+        contrast = it[1],
+        saturation = it[2],
+        gamma = it[3],
+        hue = it[4],
+    )
+}
+
+fun MediaController.setAudioEffects(effects: AudioEffects) {
+    sendCustomCommand(
+        CustomCommands.SET_AUDIO_EFFECTS.sessionCommand,
+        Bundle().apply {
+            putBoolean(
+                CustomCommands.EQUALIZER_ENABLED_KEY,
+                effects.equalizerEnabled,
+            )
+            putIntArray(
+                CustomCommands.EQUALIZER_GAINS_KEY,
+                effects.bandGains.toIntArray(),
+            )
+            putInt(
+                CustomCommands.BASS_BOOST_KEY,
+                effects.bassBoost,
+            )
+            putBoolean(
+                CustomCommands.NIGHT_AUDIO_KEY,
+                effects.nightAudio,
+            )
+        },
+    )
+}
+
+internal fun Bundle.audioEffects(): AudioEffects = AudioEffects(
+    equalizerEnabled = getBoolean(CustomCommands.EQUALIZER_ENABLED_KEY),
+    bandGains = getIntArray(CustomCommands.EQUALIZER_GAINS_KEY)?.toList()
+        ?.takeIf { it.size == AudioEffects.BAND_FREQUENCIES.size }
+        ?: AudioEffects().bandGains,
+    bassBoost = getInt(CustomCommands.BASS_BOOST_KEY),
+    nightAudio = getBoolean(CustomCommands.NIGHT_AUDIO_KEY),
+)
 
 fun MediaController.stopPlayerSession() {
     sendCustomCommand(

@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -6,6 +7,16 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+// OpenSubtitles API key: the OPENSUBTITLES_API_KEY environment variable (CI secret) or a line in
+// local.properties. Builds without it hide online subtitle search; the key never enters git.
+val openSubtitlesApiKey: String = providers.environmentVariable("OPENSUBTITLES_API_KEY").orNull
+    ?: rootProject.file("local.properties").takeIf { it.isFile }?.let { file ->
+        Properties().apply {
+            file.inputStream().use { load(it) }
+        }.getProperty("OPENSUBTITLES_API_KEY")
+    }
+    ?: ""
+
 android {
     namespace = "dev.anilbeesetti.nextplayer.feature.player"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -13,6 +24,11 @@ android {
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField(
+            "String",
+            "OPENSUBTITLES_API_KEY",
+            "\"${openSubtitlesApiKey.filter { it.isLetterOrDigit() }}\"",
+        )
     }
 
     compileOptions {
@@ -23,6 +39,7 @@ android {
     buildFeatures {
         viewBinding = true
         compose = true
+        buildConfig = true
     }
 
     testOptions {
@@ -68,6 +85,8 @@ dependencies {
     // Media3
     implementation(libs.androidx.media3.common)
     implementation(libs.androidx.media3.exoplayer)
+    // Video effects (brightness, contrast, saturation, hue) on Media3.
+    implementation(libs.androidx.media3.effect)
     implementation(libs.androidx.media3.exoplayer.dash)
     implementation(libs.androidx.media3.exoplayer.hls)
     implementation(libs.androidx.media3.exoplayer.rtsp)
@@ -78,6 +97,7 @@ dependencies {
     implementation(libs.github.anilbeesetti.nextlib.mediainfo)
 
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.guava)
 
     // Koin
@@ -88,6 +108,7 @@ dependencies {
     testImplementation(libs.mockito.core)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
+    testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.androidx.compose.ui.test)
     debugImplementation(libs.androidx.compose.ui.testManifest)
     androidTestImplementation(libs.androidx.test.ext)

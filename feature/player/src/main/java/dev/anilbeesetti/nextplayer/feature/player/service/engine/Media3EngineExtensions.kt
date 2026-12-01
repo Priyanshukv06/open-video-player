@@ -6,14 +6,20 @@ import android.os.Looper
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.Brightness
+import androidx.media3.effect.Contrast
+import androidx.media3.effect.HslAdjustment
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.PlayerMessage
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
+import dev.anilbeesetti.nextplayer.core.model.AudioEffects
 import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
+import dev.anilbeesetti.nextplayer.core.model.VideoAdjustments
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 import io.github.anilbeesetti.nextlib.media3ext.renderer.subtitleDelayMilliseconds
 import io.github.anilbeesetti.nextlib.media3ext.renderer.subtitleSpeed
+import kotlin.math.roundToLong
 
 /** Media3's side of [EngineExtensions]: ExoPlayer with NextLib's renderers. */
 @UnstableApi
@@ -27,8 +33,11 @@ internal class Media3EngineExtensions(
     private var currentVolumeGain = 0
     private var abLoopMessage: PlayerMessage? = null
 
+    private val audioEffects = Media3AudioEffects()
+
     private val listener = object : Player.Listener {
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            audioEffects.onAudioSessionIdChanged(audioSessionId)
             if (!isVolumeBoostEnabled()) return
             if (audioSessionId == C.AUDIO_SESSION_ID_UNSET) return
             try {
@@ -110,14 +119,53 @@ internal class Media3EngineExtensions(
             .send()
     }
 
+    private var appliedAdjustments = VideoAdjustments()
+
+    // Media3 has no gamma effect, so gamma is mpv only.
+    override fun setVideoAdjustments(adjustments: VideoAdjustments) {
+        if (adjustments == appliedAdjustments) return
+        appliedAdjustments = adjustments
+        player.setVideoEffects(
+            buildList {
+                if (adjustments.brightness != 0) add(Brightness(adjustments.brightness / 100f))
+                if (adjustments.contrast != 0) add(Contrast(adjustments.contrast / 100f))
+                if (adjustments.saturation != 0 || adjustments.hue != 0) {
+                    add(
+                        HslAdjustment.Builder()
+                            .adjustSaturation(adjustments.saturation.toFloat())
+                            .adjustHue(adjustments.hue * HUE_DEGREES_PER_STEP)
+                            .build(),
+                    )
+                }
+            },
+        )
+    }
+
+    override fun setAudioEffects(effects: AudioEffects) = audioEffects.apply(effects)
+
+    // Exact seeks of one frame; ExoPlayer draws the frame it lands on while paused.
+    override fun frameStep(forward: Boolean) {
+        val frameRate = player.videoFormat?.frameRate?.takeIf { it > 0f } ?: DEFAULT_FRAME_RATE
+        val frameMs = (1000 / frameRate).roundToLong().coerceAtLeast(1L)
+        val step = if (forward) frameMs else -frameMs
+        player.pause()
+        player.seekTo((player.currentPosition + step).coerceAtLeast(0L))
+    }
+
     override fun release() {
         abLoopMessage?.cancel()
         abLoopMessage = null
         player.removeListener(listener)
+        audioEffects.release()
         loudnessEnhancer?.release()
         loudnessEnhancer = null
     }
 }
+
+private const val DEFAULT_FRAME_RATE = 30f
+
+/** The -100..100 hue setting covers a full turn of the colour wheel, like mpv's. */
+private const val HUE_DEGREES_PER_STEP = 1.8f
 
 /** Audio delay shared between the service and the audio sink on the playback thread. */
 internal class AudioDelay {

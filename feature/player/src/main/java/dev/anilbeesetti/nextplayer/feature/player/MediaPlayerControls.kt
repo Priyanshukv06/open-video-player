@@ -49,9 +49,12 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayShowView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestureIndicators
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.inlineTopActionCount
+import dev.anilbeesetti.nextplayer.feature.player.utils.captureFrame
 import dev.anilbeesetti.nextplayer.feature.player.utils.createVideoShareIntent
 import dev.anilbeesetti.nextplayer.feature.player.utils.isMediaStoreVideo
 import dev.anilbeesetti.nextplayer.feature.player.utils.mediaInfoSnapshot
+import dev.anilbeesetti.nextplayer.feature.player.utils.saveScreenshot
+import dev.anilbeesetti.nextplayer.feature.player.utils.screenshotName
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -72,6 +75,7 @@ internal fun MediaPlayerControls(
     onPictureInPictureClick: () -> Unit,
     modifier: Modifier = Modifier,
     dpadUpDown: Int? = null,
+    videoSurface: VideoSurfaceHolder? = null,
 ) {
     val playerPreferences = state.playerPreferences
     val metadataState = rememberMetadataState(player = player)
@@ -103,6 +107,7 @@ internal fun MediaPlayerControls(
     }
     LaunchedEffect(metadataState.mediaId) {
         if (overlayView == OverlayView.CHAPTERS) overlayView = null
+        onAction(PlayerAction.ObserveBookmarks(uri = player.currentMediaItem?.mediaId))
     }
 
     fun showOverlay(overlay: OverlayView) {
@@ -349,6 +354,53 @@ internal fun MediaPlayerControls(
                 },
                 onUpscalerSelected = { upscaler ->
                     onAction(PlayerAction.SetUpscaler(upscaler))
+                },
+                videoAdjustments = state.videoAdjustments,
+                onVideoAdjustmentsChange = { onAction(PlayerAction.UpdateVideoAdjustments(it)) },
+                onSaveVideoAdjustments = { onAction(PlayerAction.SaveVideoAdjustments) },
+                onFrameStep = { forward -> onAction(PlayerAction.FrameStep(forward)) },
+                bookmarks = state.bookmarks,
+                onAddBookmark = { positionMs ->
+                    player.currentMediaItem?.mediaId?.let { uri ->
+                        onAction(
+                            PlayerAction.AddBookmark(
+                                uri = uri,
+                                positionMs = positionMs,
+                            ),
+                        )
+                    }
+                },
+                onDeleteBookmark = { onAction(PlayerAction.DeleteBookmark(id = it.id)) },
+                audioEffects = state.audioEffects,
+                onAudioEffectsChange = { onAction(PlayerAction.UpdateAudioEffects(it)) },
+                onSaveAudioEffects = { onAction(PlayerAction.SaveAudioEffects) },
+                onScreenshot = {
+                    dismissOverlay()
+                    val title = player.mediaMetadata.title?.toString()
+                    val positionMs = player.currentPosition
+                    scope.launch {
+                        val bitmap = videoSurface?.view?.captureFrame()
+                        val folder = bitmap?.let {
+                            context.saveScreenshot(
+                                bitmap = it,
+                                name = screenshotName(
+                                    title = title,
+                                    positionMs = positionMs,
+                                ),
+                            )
+                        }
+                        Toast.makeText(
+                            context,
+                            folder?.let {
+                                context.getString(
+                                    R.string.screenshot_saved,
+                                    it,
+                                )
+                            }
+                                ?: context.getString(R.string.screenshot_failed),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
                 },
                 onAudioDelayChanged = { item, delay ->
                     onAction(

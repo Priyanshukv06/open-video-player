@@ -7,12 +7,15 @@ import androidx.media3.common.C
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedPlaylistUseCase
+import dev.anilbeesetti.nextplayer.core.model.AudioEffects
+import dev.anilbeesetti.nextplayer.core.model.Bookmark
 import dev.anilbeesetti.nextplayer.core.model.LoopMode
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Upscaler
 import dev.anilbeesetti.nextplayer.core.model.Video
+import dev.anilbeesetti.nextplayer.core.model.VideoAdjustments
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
@@ -52,12 +55,17 @@ class PlayerViewModel(
         val setScreenPinned: (pinned: Boolean) -> Unit = {},
         val setEngine: (PlaybackEngine) -> Unit = {},
         val setUpscaler: (Upscaler) -> Unit = {},
+        val setVideoAdjustments: (VideoAdjustments) -> Unit = {},
+        val frameStep: (forward: Boolean) -> Unit = {},
+        val setAudioEffects: (AudioEffects) -> Unit = {},
     )
 
     private val stateInternal = MutableStateFlow(
         value = preferencesRepository.playerPreferences.value.let { prefs ->
             PlayerUiState(
                 playerPreferences = prefs,
+                videoAdjustments = prefs.videoAdjustments,
+                audioEffects = prefs.audioEffects,
                 nightMode = NightMode(
                     dim = prefs.nightModeDim,
                     warmth = prefs.nightModeWarmth,
@@ -130,6 +138,45 @@ class PlayerViewModel(
             is PlayerAction.SaveNightModeLevels -> saveNightModeLevels()
 
             is PlayerAction.SetEngine -> output.setEngine(action.engine)
+
+            is PlayerAction.UpdateVideoAdjustments -> {
+                if (action.adjustments != stateInternal.value.videoAdjustments) {
+                    stateInternal.update { it.copy(videoAdjustments = action.adjustments) }
+                    output.setVideoAdjustments(action.adjustments)
+                }
+            }
+
+            is PlayerAction.SaveVideoAdjustments -> {
+                val adjustments = stateInternal.value.videoAdjustments
+                updatePlayerPreferences { it.copy(videoAdjustments = adjustments) }
+            }
+
+            is PlayerAction.FrameStep -> output.frameStep(action.forward)
+
+            is PlayerAction.ObserveBookmarks -> observeBookmarks(action.uri)
+
+            is PlayerAction.UpdateAudioEffects -> {
+                if (action.effects != stateInternal.value.audioEffects) {
+                    stateInternal.update { it.copy(audioEffects = action.effects) }
+                    output.setAudioEffects(action.effects)
+                }
+            }
+
+            is PlayerAction.SaveAudioEffects -> {
+                val effects = stateInternal.value.audioEffects
+                updatePlayerPreferences { it.copy(audioEffects = effects) }
+            }
+
+            is PlayerAction.AddBookmark -> viewModelScope.launch {
+                mediaRepository.addBookmark(
+                    uri = action.uri,
+                    positionMs = action.positionMs,
+                )
+            }
+
+            is PlayerAction.DeleteBookmark -> viewModelScope.launch {
+                mediaRepository.deleteBookmark(action.id)
+            }
 
             is PlayerAction.SetUpscaler -> {
                 updatePlayerPreferences { it.copy(upscaler = action.upscaler) }
@@ -278,6 +325,22 @@ class PlayerViewModel(
         }
     }
 
+    private var bookmarksJob: Job? = null
+    private var bookmarksUri: String? = null
+
+    private fun observeBookmarks(uri: String?) {
+        if (uri == bookmarksUri) return
+        bookmarksUri = uri
+        bookmarksJob?.cancel()
+        stateInternal.update { it.copy(bookmarks = emptyList()) }
+        if (uri == null) return
+        bookmarksJob = viewModelScope.launch {
+            mediaRepository.bookmarks(uri).collect { bookmarks ->
+                stateInternal.update { it.copy(bookmarks = bookmarks) }
+            }
+        }
+    }
+
     private fun saveNightModeLevels() {
         val nightMode = stateInternal.value.nightMode
         updatePlayerPreferences {
@@ -395,6 +458,9 @@ data class PlayerUiState(
     val sleepTimerEndsAt: Long? = null,
     val abLoop: AbLoop = AbLoop(),
     val nightMode: NightMode = NightMode(),
+    val videoAdjustments: VideoAdjustments = VideoAdjustments(),
+    val bookmarks: List<Bookmark> = emptyList(),
+    val audioEffects: AudioEffects = AudioEffects(),
     val kidsLockEnabled: Boolean = false,
     val kidsLockPinned: Boolean = false,
 )
@@ -434,6 +500,14 @@ sealed interface PlayerAction {
     data object SaveNightModeLevels : PlayerAction
     data class SetEngine(val engine: PlaybackEngine) : PlayerAction
     data class SetUpscaler(val upscaler: Upscaler) : PlayerAction
+    data class UpdateVideoAdjustments(val adjustments: VideoAdjustments) : PlayerAction
+    data object SaveVideoAdjustments : PlayerAction
+    data class FrameStep(val forward: Boolean) : PlayerAction
+    data class ObserveBookmarks(val uri: String?) : PlayerAction
+    data class AddBookmark(val uri: String, val positionMs: Long) : PlayerAction
+    data class DeleteBookmark(val id: Long) : PlayerAction
+    data class UpdateAudioEffects(val effects: AudioEffects) : PlayerAction
+    data object SaveAudioEffects : PlayerAction
     data class SaveAudioDelay(val uri: String, val delayMs: Long) : PlayerAction
     data class SetKidsLock(val enabled: Boolean, val pinScreen: Boolean = false) : PlayerAction
 }

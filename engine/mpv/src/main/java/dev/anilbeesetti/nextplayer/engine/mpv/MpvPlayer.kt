@@ -955,6 +955,55 @@ class MpvPlayer(context: Context, private val config: MpvConfig = MpvConfig()) :
             )
         }
 
+    /** Picture adjustments from -100 to 100; 0 leaves the picture as it is. */
+    fun setVideoAdjustments(
+        brightness: Int,
+        contrast: Int,
+        saturation: Int,
+        gamma: Int,
+        hue: Int,
+    ) {
+        listOf(
+            "brightness" to brightness,
+            "contrast" to contrast,
+            "saturation" to saturation,
+            "gamma" to gamma,
+            "hue" to hue,
+        ).forEach { (name, value) ->
+            MPVLib.setPropertyInt(
+                name,
+                value.coerceIn(-100..100),
+            )
+        }
+    }
+
+    /** Pauses and shows the next or previous frame. */
+    fun frameStep(forward: Boolean) {
+        if (!fileLoaded) return
+        playWhenReady = false
+        playWhenReadyReason = Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST
+        MPVLib.command(if (forward) "frame-step" else "frame-back-step")
+        invalidateState()
+        // A frame step isn't a seek, so tell controllers about the new position once it lands.
+        handler.postDelayed(
+            {
+                if (!released) {
+                    pendingDiscontinuityReason = Player.DISCONTINUITY_REASON_SEEK
+                    invalidateState()
+                }
+            },
+            FRAME_STEP_SETTLE_MS,
+        )
+    }
+
+    /** An mpv `af` filter chain, such as `lavfi=[equalizer=...]`; empty removes all filters. */
+    fun setAudioFilter(filter: String) {
+        MPVLib.setPropertyString(
+            "af",
+            filter,
+        )
+    }
+
     /** GLSL shader files applied to the video in order; empty turns shaders off. */
     fun setShaders(paths: List<String>) {
         MPVLib.command(
@@ -1089,6 +1138,7 @@ class MpvPlayer(context: Context, private val config: MpvConfig = MpvConfig()) :
         const val TAG = "MpvPlayer"
         const val SEEK_INCREMENT_MS = 10_000L
         const val DUCK_VOLUME = 0.2
+        const val FRAME_STEP_SETTLE_MS = 150L
 
         const val MPV_FORMAT_NONE = 0
         const val MPV_FORMAT_STRING = 1

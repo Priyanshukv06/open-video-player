@@ -65,6 +65,7 @@ fun BoxScope.MoreOptionsView(
     nightModeEnabled: Boolean = false,
     isMuted: Boolean = false,
     onMuteClick: () -> Unit = {},
+    onScreenshot: () -> Unit = {},
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
     val inputModeManager = LocalInputModeManager.current
@@ -131,6 +132,7 @@ fun BoxScope.MoreOptionsView(
                         nightModeEnabled = nightModeEnabled,
                         isMuted = isMuted,
                         onMuteClick = onMuteClick,
+                        onScreenshot = onScreenshot,
                     )
                 }
             }
@@ -152,6 +154,7 @@ private fun MoreOptionsButtons(
     nightModeEnabled: Boolean,
     isMuted: Boolean,
     onMuteClick: () -> Unit,
+    onScreenshot: () -> Unit,
 ) {
     val trackOptions = PlayerTopAction.entries.drop(inlineActionCount)
     val minColumnWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -245,6 +248,34 @@ private fun MoreOptionsButtons(
                     label = stringResource(R.string.kids_lock),
                     painter = rememberVectorPainter(NextIcons.KidsLock),
                     onClick = { onOptionClick(OverlayView.KIDS_LOCK) },
+                )
+            }
+            item(key = R.string.picture) {
+                MoreOptionButton(
+                    label = stringResource(R.string.picture),
+                    painter = rememberVectorPainter(NextIcons.Picture),
+                    onClick = { onOptionClick(OverlayView.PICTURE) },
+                )
+            }
+            item(key = R.string.frame_step) {
+                MoreOptionButton(
+                    label = stringResource(R.string.frame_step),
+                    painter = rememberVectorPainter(NextIcons.FrameStep),
+                    onClick = { onOptionClick(OverlayView.FRAME_STEP) },
+                )
+            }
+            item(key = R.string.bookmarks) {
+                MoreOptionButton(
+                    label = stringResource(R.string.bookmarks),
+                    painter = rememberVectorPainter(NextIcons.Bookmark),
+                    onClick = { onOptionClick(OverlayView.BOOKMARKS) },
+                )
+            }
+            item(key = R.string.screenshot) {
+                MoreOptionButton(
+                    label = stringResource(R.string.screenshot),
+                    painter = rememberVectorPainter(NextIcons.Screenshot),
+                    onClick = onScreenshot,
                 )
             }
         }

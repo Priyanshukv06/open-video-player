@@ -45,6 +45,7 @@ fun BoxScope.AudioTrackSelectorView(
     onSelectAudioClick: () -> Unit,
     onDismiss: () -> Unit,
     onAudioDelayChanged: (mediaItem: MediaItem, delayMs: Long) -> Unit = { _, _ -> },
+    onAudioEffectsClick: () -> Unit = {},
 ) {
     val audioDelayState = rememberAudioDelayState(
         player = player,
@@ -108,6 +109,11 @@ fun BoxScope.AudioTrackSelectorView(
                     onDismiss()
                 },
             ) { Text(text = stringResource(R.string.open_audio)) }
+            Spacer(modifier = Modifier.size(8.dp))
+            FilledTonalButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onAudioEffectsClick,
+            ) { Text(text = stringResource(R.string.audio_effects)) }
             Spacer(modifier = Modifier.size(16.dp))
             DelayInput(
                 value = audioDelayState.delayMilliseconds,

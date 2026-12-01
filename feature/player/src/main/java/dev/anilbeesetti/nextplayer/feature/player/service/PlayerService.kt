@@ -284,6 +284,8 @@ class PlayerService : MediaSessionService() {
         to.addListener(playbackStateListener)
         engineExtensions = if (to is MpvPlayer) MpvEngineExtensions(to) else media3Extensions
         engineExtensions?.volumeGainMb = gain
+        engineExtensions?.setVideoAdjustments(playerPreferences.videoAdjustments)
+        engineExtensions?.setAudioEffects(playerPreferences.audioEffects)
         if (from is MpvPlayer) {
             from.release()
             mpvPlayer = null
@@ -1318,6 +1320,29 @@ class PlayerService : MediaSessionService() {
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 
+                CustomCommands.SET_VIDEO_ADJUSTMENTS -> {
+                    val adjustments = args.getIntArray(CustomCommands.VIDEO_ADJUSTMENTS_KEY)
+                        ?.toVideoAdjustments()
+                        ?: return@future SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE)
+                    engineExtensions?.setVideoAdjustments(adjustments)
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
+                CustomCommands.SET_AUDIO_EFFECTS -> {
+                    engineExtensions?.setAudioEffects(args.audioEffects())
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
+                CustomCommands.FRAME_STEP -> {
+                    engineExtensions?.frameStep(
+                        forward = args.getBoolean(
+                            CustomCommands.FRAME_STEP_FORWARD_KEY,
+                            true,
+                        ),
+                    )
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
                 CustomCommands.SET_UPSCALER -> {
                     val upscaler = args.getString(CustomCommands.UPSCALER_KEY)
                         ?.let { value -> Upscaler.entries.find { it.name == value } }
@@ -1520,7 +1545,11 @@ class PlayerService : MediaSessionService() {
             player = player,
             audioDelay = audioDelay,
             isVolumeBoostEnabled = { playerPreferences.enableVolumeBoost },
-        ).also { engineExtensions = it }
+        ).also {
+            engineExtensions = it
+            it.setVideoAdjustments(playerPreferences.videoAdjustments)
+            it.setAudioEffects(playerPreferences.audioEffects)
+        }
 
         try {
             mediaSession = MediaSession.Builder(

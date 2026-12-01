@@ -1,7 +1,9 @@
 package dev.anilbeesetti.nextplayer.feature.player.service.engine
 
 import androidx.media3.common.util.UnstableApi
+import dev.anilbeesetti.nextplayer.core.model.AudioEffects
 import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
+import dev.anilbeesetti.nextplayer.core.model.VideoAdjustments
 import dev.anilbeesetti.nextplayer.engine.mpv.MpvPlayer
 
 /** mpv's side of [EngineExtensions]; mpv has every feature built in except skip silence. */
@@ -30,6 +32,19 @@ internal class MpvEngineExtensions(private val player: MpvPlayer) : EngineExtens
         startMs = startMs,
         endMs = endMs,
     )
+
+    override fun setVideoAdjustments(adjustments: VideoAdjustments) = player.setVideoAdjustments(
+        brightness = adjustments.brightness,
+        contrast = adjustments.contrast,
+        saturation = adjustments.saturation,
+        gamma = adjustments.gamma,
+        hue = adjustments.hue,
+    )
+
+    override fun frameStep(forward: Boolean) = player.frameStep(forward)
+
+    override fun setAudioEffects(effects: AudioEffects) =
+        player.setAudioFilter(effects.toMpvAudioFilter())
 
     override fun release() = Unit
 }

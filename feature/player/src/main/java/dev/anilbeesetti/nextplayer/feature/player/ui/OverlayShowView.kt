@@ -9,16 +9,20 @@ import androidx.compose.ui.Modifier
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.extractor.metadata.Chapter
+import dev.anilbeesetti.nextplayer.core.model.AudioEffects
+import dev.anilbeesetti.nextplayer.core.model.Bookmark
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Upscaler
+import dev.anilbeesetti.nextplayer.core.model.VideoAdjustments
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.feature.player.AbLoop
 import dev.anilbeesetti.nextplayer.feature.player.NightMode
 import dev.anilbeesetti.nextplayer.feature.player.extensions.noRippleClickable
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
+import java.util.Locale
 
 @Composable
 fun BoxScope.OverlayShowView(
@@ -63,6 +67,17 @@ fun BoxScope.OverlayShowView(
     engineChoice: PlaybackEngine = PlaybackEngine.AUTO,
     onEngineSelected: (PlaybackEngine) -> Unit = {},
     onUpscalerSelected: (Upscaler) -> Unit = {},
+    videoAdjustments: VideoAdjustments = VideoAdjustments(),
+    onVideoAdjustmentsChange: (VideoAdjustments) -> Unit = {},
+    onSaveVideoAdjustments: () -> Unit = {},
+    onFrameStep: (forward: Boolean) -> Unit = {},
+    onScreenshot: () -> Unit = {},
+    bookmarks: List<Bookmark> = emptyList(),
+    onAddBookmark: (positionMs: Long) -> Unit = {},
+    onDeleteBookmark: (Bookmark) -> Unit = {},
+    audioEffects: AudioEffects = AudioEffects(),
+    onAudioEffectsChange: (AudioEffects) -> Unit = {},
+    onSaveAudioEffects: () -> Unit = {},
 ) {
     Box(
         modifier = Modifier
@@ -82,6 +97,13 @@ fun BoxScope.OverlayShowView(
         onSelectAudioClick = onSelectAudioClick,
         onDismiss = onDismiss,
         onAudioDelayChanged = onAudioDelayChanged,
+        onAudioEffectsClick = { onShowOverlay(OverlayView.AUDIO_EFFECTS) },
+    )
+    AudioEffectsView(
+        show = overlayView == OverlayView.AUDIO_EFFECTS,
+        effects = audioEffects,
+        onChange = onAudioEffectsChange,
+        onSave = onSaveAudioEffects,
     )
 
     DecoderSelectorView(
@@ -106,6 +128,15 @@ fun BoxScope.OverlayShowView(
         onEvent = onSubtitleOptionEvent,
         onDismiss = onDismiss,
         showSecondarySubtitle = engine == PlaybackEngine.MPV,
+        onSearchOnlineClick = { onShowOverlay(OverlayView.ONLINE_SUBTITLES) },
+    )
+    OnlineSubtitlesView(
+        show = overlayView == OverlayView.ONLINE_SUBTITLES,
+        player = player,
+        defaultLanguages = playerPreferences.preferredSubtitleLanguage.ifBlank {
+            Locale.getDefault().language
+        },
+        onDismiss = onDismiss,
     )
 
     PlaybackSpeedSelectorView(
@@ -141,6 +172,30 @@ fun BoxScope.OverlayShowView(
         nightModeEnabled = nightMode.enabled,
         isMuted = isMuted,
         onMuteClick = onMuteClick,
+        onScreenshot = onScreenshot,
+    )
+    PictureAdjustmentsView(
+        show = overlayView == OverlayView.PICTURE,
+        adjustments = videoAdjustments,
+        showGamma = engine == PlaybackEngine.MPV,
+        onChange = onVideoAdjustmentsChange,
+        onSave = onSaveVideoAdjustments,
+    )
+    FrameStepView(
+        show = overlayView == OverlayView.FRAME_STEP,
+        player = player,
+        onStep = onFrameStep,
+    )
+    BookmarksView(
+        show = overlayView == OverlayView.BOOKMARKS,
+        bookmarks = bookmarks,
+        currentPositionMs = { player.currentPosition },
+        onAdd = onAddBookmark,
+        onJump = { bookmark ->
+            player.seekTo(bookmark.positionMs)
+            onDismiss()
+        },
+        onDelete = onDeleteBookmark,
     )
     NightModeView(
         show = overlayView == OverlayView.NIGHT_MODE,
@@ -182,4 +237,9 @@ enum class OverlayView {
     SLEEP_TIMER,
     NIGHT_MODE,
     KIDS_LOCK,
+    PICTURE,
+    FRAME_STEP,
+    BOOKMARKS,
+    ONLINE_SUBTITLES,
+    AUDIO_EFFECTS,
 }

@@ -49,13 +49,16 @@ import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
 import dev.anilbeesetti.nextplayer.feature.player.service.addAudioTrack
 import dev.anilbeesetti.nextplayer.feature.player.service.addSubtitleTrack
 import dev.anilbeesetti.nextplayer.feature.player.service.decoderServiceState
+import dev.anilbeesetti.nextplayer.feature.player.service.frameStep
 import dev.anilbeesetti.nextplayer.feature.player.service.retainPlaybackUriPermissions
 import dev.anilbeesetti.nextplayer.feature.player.service.setAbLoop
 import dev.anilbeesetti.nextplayer.feature.player.service.setAudioDecoderMode
+import dev.anilbeesetti.nextplayer.feature.player.service.setAudioEffects
 import dev.anilbeesetti.nextplayer.feature.player.service.setEngine
 import dev.anilbeesetti.nextplayer.feature.player.service.setSleepTimer
 import dev.anilbeesetti.nextplayer.feature.player.service.setSurfaceSize
 import dev.anilbeesetti.nextplayer.feature.player.service.setUpscaler
+import dev.anilbeesetti.nextplayer.feature.player.service.setVideoAdjustments
 import dev.anilbeesetti.nextplayer.feature.player.service.setVideoDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.startBackgroundPlayback
 import dev.anilbeesetti.nextplayer.feature.player.service.stopPlayerSession
@@ -349,6 +352,9 @@ class PlayerActivity : ComponentActivity() {
         },
         setEngine = { engine -> mediaController?.setEngine(engine) },
         setUpscaler = { upscaler -> mediaController?.setUpscaler(upscaler) },
+        setVideoAdjustments = { adjustments -> mediaController?.setVideoAdjustments(adjustments) },
+        frameStep = { forward -> mediaController?.frameStep(forward) },
+        setAudioEffects = { effects -> mediaController?.setAudioEffects(effects) },
     )
 
     private fun requestVideoRename() {

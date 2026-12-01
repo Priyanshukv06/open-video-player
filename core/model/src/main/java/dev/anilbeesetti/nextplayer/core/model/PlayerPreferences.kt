@@ -72,6 +72,8 @@ data class PlayerPreferences(
     val nightModeWarmth: Float = 0.4f,
     val playbackEngine: PlaybackEngine = PlaybackEngine.AUTO,
     val upscaler: Upscaler = Upscaler.OFF,
+    val videoAdjustments: VideoAdjustments = VideoAdjustments(),
+    val audioEffects: AudioEffects = AudioEffects(),
 ) {
 
     companion object {
