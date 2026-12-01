@@ -239,6 +239,31 @@ internal class SettingsBackupCodec(private val subtitleEncodings: Set<String>) {
                         )
                     }
 
+            // Settings groups such as the picture adjustments or the equalizer.
+            StructureKind.CLASS ->
+                value is JsonObject &&
+                    value.all { (name, field) ->
+                        val index = descriptor.getElementIndex(name)
+                        index >= 0 &&
+                            isValidValue(
+                                field,
+                                descriptor.getElementDescriptor(index),
+                            ) &&
+                            isValidSetting(
+                                name,
+                                field,
+                            )
+                    }
+
+            StructureKind.MAP ->
+                value is JsonObject &&
+                    value.values.all {
+                        isValidValue(
+                            it,
+                            descriptor.getElementDescriptor(1),
+                        )
+                    }
+
             else -> false
         }
     }
@@ -267,9 +292,25 @@ internal class SettingsBackupCodec(private val subtitleEncodings: Set<String>) {
 
             "subtitleTextEncoding" -> (value as? JsonPrimitive)?.content in subtitleEncodings
 
+            "nightModeDim", "nightModeWarmth" -> number != null && number in 0.0..1.0
+
+            "brightness", "contrast", "saturation", "gamma", "hue" ->
+                number != null && number in -100.0..100.0
+
+            "bassBoost" -> number != null && number in 0.0..100.0
+
+            "bandGains" -> value is JsonArray && value.all { it.numberIn(-12.0..12.0) }
+
+            "bluetoothAudioDelays" ->
+                value is JsonObject &&
+                    value.values.all { it.numberIn(-60_000.0..60_000.0) }
+
             else -> true
         }
     }
+
+    private fun JsonElement.numberIn(range: ClosedFloatingPointRange<Double>): Boolean =
+        (this as? JsonPrimitive)?.doubleOrNull?.let { it in range } == true
 
     private fun JsonObject.string(name: String): String? =
         (get(name) as? JsonPrimitive)?.takeIf { it.isString }?.content

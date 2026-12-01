@@ -1,9 +1,11 @@
 package dev.anilbeesetti.nextplayer.settings.backup
 
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
+import dev.anilbeesetti.nextplayer.core.model.AudioEffects
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.VideoAdjustments
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
@@ -65,6 +67,44 @@ class SettingsBackupCodecTest {
             application,
             restored.applicationPreferences,
         )
+        assertEquals(
+            player,
+            restored.playerPreferences,
+        )
+    }
+
+    @Test
+    fun pictureAudioAndBluetoothSettingsRoundTrip() {
+        val custom = player.copy(
+            videoAdjustments = VideoAdjustments(
+                brightness = 20,
+                contrast = -10,
+            ),
+            audioEffects = AudioEffects(
+                equalizerEnabled = true,
+                bandGains = List(10) { 3 },
+                bassBoost = 40,
+            ),
+            bluetoothAudioDelays = mapOf("Buds" to 180L),
+        )
+
+        assertEquals(
+            custom,
+            decode(
+                codec.encode(
+                    application,
+                    custom,
+                ),
+            ).playerPreferences,
+        )
+    }
+
+    @Test
+    fun outOfRangeNestedValuesAreIgnored() {
+        val restored = decode(
+            """{"playerPreferences":{"videoAdjustments":{"brightness":500},"audioEffects":{"bandGains":[40]},"bluetoothAudioDelays":{"Buds":999999}}}""",
+        )
+
         assertEquals(
             player,
             restored.playerPreferences,
