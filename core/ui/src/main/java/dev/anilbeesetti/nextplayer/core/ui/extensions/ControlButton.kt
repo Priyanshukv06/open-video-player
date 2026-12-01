@@ -24,4 +24,5 @@ val ControlButton.labelRes: Int
         ControlButton.PICTURE -> R.string.picture
         ControlButton.POPUP -> R.string.popup_player
         ControlButton.TRIM -> R.string.trim
+        ControlButton.CAST -> R.string.cast
     }

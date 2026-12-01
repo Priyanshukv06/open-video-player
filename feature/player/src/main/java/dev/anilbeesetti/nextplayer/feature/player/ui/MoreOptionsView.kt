@@ -281,6 +281,13 @@ private fun MoreOptionsButtons(
                     onClick = onScreenshot,
                 )
             }
+            item(key = R.string.cast) {
+                MoreOptionButton(
+                    label = stringResource(R.string.cast),
+                    painter = rememberVectorPainter(NextIcons.Cast),
+                    onClick = { onOptionClick(OverlayView.CAST) },
+                )
+            }
             item(key = R.string.trim) {
                 MoreOptionButton(
                     label = stringResource(R.string.trim),

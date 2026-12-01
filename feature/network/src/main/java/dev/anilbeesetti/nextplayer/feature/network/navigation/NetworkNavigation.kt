@@ -17,6 +17,8 @@ import dev.anilbeesetti.nextplayer.feature.network.screens.addconnection.AddConn
 import dev.anilbeesetti.nextplayer.feature.network.screens.addconnection.AddConnectionViewModel
 import dev.anilbeesetti.nextplayer.feature.network.screens.browse.NetworkBrowseScreen
 import dev.anilbeesetti.nextplayer.feature.network.screens.browse.NetworkBrowseViewModel
+import dev.anilbeesetti.nextplayer.feature.network.screens.dlna.MediaServersScreen
+import dev.anilbeesetti.nextplayer.feature.network.screens.dlna.MediaServersViewModel
 import dev.anilbeesetti.nextplayer.feature.network.screens.list.NetworkScreen
 import dev.anilbeesetti.nextplayer.feature.network.screens.list.NetworkViewModel
 import kotlinx.serialization.Serializable
@@ -31,6 +33,13 @@ data class AddConnectionRoute(val connectionId: Long? = null) : NavKey
 
 @Serializable
 data class NetworkBrowseRoute(val connectionId: Long, val path: String? = null) : NavKey
+
+@Serializable
+object MediaServersRoute : NavKey
+
+fun NavBackStack<NavKey>.navigateToMediaServers() {
+    add(element = MediaServersRoute)
+}
 
 fun NavBackStack<NavKey>.navigateToAddConnection(connectionId: Long? = null) {
     add(element = AddConnectionRoute(connectionId = connectionId))
@@ -51,6 +60,7 @@ fun EntryProviderScope<NavKey>.networkEntry(
     onOpenConnection: (connectionId: Long) -> Unit,
     onSettingsClick: () -> Unit,
     onOpenStream: (Uri) -> Unit,
+    onOpenMediaServers: () -> Unit = {},
 ) {
     entry<NetworkRoute> {
         val output = NetworkViewModel.Output(
@@ -59,6 +69,7 @@ fun EntryProviderScope<NavKey>.networkEntry(
             openConnection = onOpenConnection,
             openSettings = onSettingsClick,
             openStream = onOpenStream,
+            openMediaServers = onOpenMediaServers,
         )
         val viewModel = koinViewModel<NetworkViewModel>(
             parameters = { parametersOf(output) },
@@ -96,6 +107,25 @@ fun EntryProviderScope<NavKey>.addConnectionEntry(onNavigateUp: () -> Unit) {
             )
             SideEffect { viewModel.output = output }
             AddConnectionScreen(viewModel = viewModel)
+        }
+    }
+}
+
+fun EntryProviderScope<NavKey>.mediaServersEntry(
+    onNavigateUp: () -> Unit,
+    onPlayVideos: (uris: List<Uri>, startUri: Uri) -> Unit,
+) {
+    entry<MediaServersRoute> {
+        LocalNetworkPermission {
+            val output = MediaServersViewModel.Output(
+                navigateUp = onNavigateUp,
+                playVideos = onPlayVideos,
+            )
+            val viewModel = koinViewModel<MediaServersViewModel>(
+                parameters = { parametersOf(output) },
+            )
+            SideEffect { viewModel.output = output }
+            MediaServersScreen(viewModel = viewModel)
         }
     }
 }

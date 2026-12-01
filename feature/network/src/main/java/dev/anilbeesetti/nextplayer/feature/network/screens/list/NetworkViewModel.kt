@@ -36,6 +36,7 @@ class NetworkViewModel(
         val openConnection: (Long) -> Unit,
         val openSettings: () -> Unit,
         val openStream: (Uri) -> Unit,
+        val openMediaServers: () -> Unit = {},
     )
 
     private val stateInternal = MutableStateFlow(value = NetworkUiState())
@@ -61,6 +62,7 @@ class NetworkViewModel(
             is NetworkAction.OpenConnection -> output.openConnection(action.id)
             is NetworkAction.OpenSettings -> output.openSettings()
             is NetworkAction.OpenStream -> output.openStream(action.uri)
+            is NetworkAction.OpenMediaServers -> output.openMediaServers()
             is NetworkAction.DeleteConnection -> deleteConnection(action.id)
         }
     }
@@ -88,6 +90,7 @@ sealed interface NetworkAction {
     data class OpenConnection(val id: Long) : NetworkAction
     data object OpenSettings : NetworkAction
     data class OpenStream(val uri: Uri) : NetworkAction
+    data object OpenMediaServers : NetworkAction
 
     data class DeleteConnection(val id: Long) : NetworkAction
 }

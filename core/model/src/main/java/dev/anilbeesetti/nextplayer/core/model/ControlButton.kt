@@ -18,6 +18,7 @@ enum class ControlButton {
     PICTURE,
     POPUP,
     TRIM,
+    CAST,
     ;
 
     companion object {

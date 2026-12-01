@@ -1,10 +1,12 @@
 package dev.anilbeesetti.nextplayer.feature.network.screens.list
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -141,6 +143,9 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                         fabUpFocusRequester = fabUpFocusRequester,
                     )
                 }
+                item {
+                    MediaServersCard(onClick = { onAction(NetworkAction.OpenMediaServers) })
+                }
                 if (showEmptyState) {
                     item { NetworkEmptyState() }
                 } else {
@@ -188,6 +193,39 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                 }
             },
         )
+    }
+}
+
+/** Opens the list of DLNA media servers on this network. */
+@Composable
+private fun MediaServersCard(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp)
+            .clip(shape = RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp))
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(
+            imageVector = NextIcons.Dns,
+            contentDescription = null,
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.media_servers),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = stringResource(R.string.media_servers_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

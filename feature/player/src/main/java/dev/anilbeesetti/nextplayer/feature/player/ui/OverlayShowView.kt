@@ -22,6 +22,7 @@ import dev.anilbeesetti.nextplayer.feature.player.NightMode
 import dev.anilbeesetti.nextplayer.feature.player.extensions.noRippleClickable
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberCastState
 import java.util.Locale
 
 @Composable
@@ -221,6 +222,11 @@ fun BoxScope.OverlayShowView(
         player = player,
         abLoop = abLoop,
     )
+    CastView(
+        show = overlayView == OverlayView.CAST,
+        player = player,
+        cast = rememberCastState(),
+    )
 
     ChaptersView(
         show = overlayView == OverlayView.CHAPTERS,
@@ -251,4 +257,5 @@ enum class OverlayView {
     ONLINE_SUBTITLES,
     AUDIO_EFFECTS,
     TRIM,
+    CAST,
 }

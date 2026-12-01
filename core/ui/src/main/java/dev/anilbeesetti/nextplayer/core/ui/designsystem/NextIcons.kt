@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BrightnessHigh
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -76,6 +77,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material.icons.rounded.ResetTv
@@ -139,6 +141,8 @@ object NextIcons {
     val PopOut = Icons.Rounded.OpenInNew
     val Trim = Icons.Rounded.ContentCut
     val Tv = Icons.Rounded.Tv
+    val Refresh = Icons.Rounded.Refresh
+    val Cast = Icons.Rounded.Cast
     val Info = Icons.Rounded.Info
     val Home = Icons.Rounded.Home
     val HomeOutline = Icons.Outlined.Home

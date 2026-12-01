@@ -313,6 +313,7 @@ internal fun MediaPlayerControls(
                             ControlButton.PICTURE -> showOverlay(OverlayView.PICTURE)
                             ControlButton.POPUP -> onAction(PlayerAction.OpenPopup)
                             ControlButton.TRIM -> showOverlay(OverlayView.TRIM)
+                            ControlButton.CAST -> showOverlay(OverlayView.CAST)
                             else -> Unit
                         }
                     },
