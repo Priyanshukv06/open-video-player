@@ -9,7 +9,9 @@ import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedPlaylistUseCase
 import dev.anilbeesetti.nextplayer.core.model.LoopMode
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
+import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.Upscaler
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
@@ -48,6 +50,8 @@ class PlayerViewModel(
         val setSleepTimer: (minutes: Int) -> Unit = {},
         val setAbLoop: (startMs: Long, endMs: Long) -> Unit = { _, _ -> },
         val setScreenPinned: (pinned: Boolean) -> Unit = {},
+        val setEngine: (PlaybackEngine) -> Unit = {},
+        val setUpscaler: (Upscaler) -> Unit = {},
     )
 
     private val stateInternal = MutableStateFlow(
@@ -124,6 +128,13 @@ class PlayerViewModel(
             }
 
             is PlayerAction.SaveNightModeLevels -> saveNightModeLevels()
+
+            is PlayerAction.SetEngine -> output.setEngine(action.engine)
+
+            is PlayerAction.SetUpscaler -> {
+                updatePlayerPreferences { it.copy(upscaler = action.upscaler) }
+                output.setUpscaler(action.upscaler)
+            }
 
             is PlayerAction.SaveAudioDelay -> viewModelScope.launch {
                 mediaRepository.updateAudioDelay(
@@ -421,6 +432,8 @@ sealed interface PlayerAction {
     data class AbRepeatClick(val positionMs: Long) : PlayerAction
     data class UpdateNightMode(val nightMode: NightMode) : PlayerAction
     data object SaveNightModeLevels : PlayerAction
+    data class SetEngine(val engine: PlaybackEngine) : PlayerAction
+    data class SetUpscaler(val upscaler: Upscaler) : PlayerAction
     data class SaveAudioDelay(val uri: String, val delayMs: Long) : PlayerAction
     data class SetKidsLock(val enabled: Boolean, val pinScreen: Boolean = false) : PlayerAction
 }

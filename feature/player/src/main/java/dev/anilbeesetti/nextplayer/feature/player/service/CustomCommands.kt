@@ -7,6 +7,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
+import dev.anilbeesetti.nextplayer.core.model.Upscaler
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderRecoveryState
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderRecoveryStatus
@@ -36,6 +37,11 @@ enum class CustomCommands(val customAction: String) {
     SET_AB_LOOP(customAction = "SET_AB_LOOP"),
     GET_AUDIO_DELAY(customAction = "GET_AUDIO_DELAY"),
     SET_AUDIO_DELAY(customAction = "SET_AUDIO_DELAY"),
+    SET_ENGINE(customAction = "SET_ENGINE"),
+    SET_SURFACE_SIZE(customAction = "SET_SURFACE_SIZE"),
+    GET_SECONDARY_SUBTITLE(customAction = "GET_SECONDARY_SUBTITLE"),
+    SET_SECONDARY_SUBTITLE(customAction = "SET_SECONDARY_SUBTITLE"),
+    SET_UPSCALER(customAction = "SET_UPSCALER"),
     ;
 
     val sessionCommand = SessionCommand(
@@ -74,6 +80,12 @@ enum class CustomCommands(val customAction: String) {
         const val AB_LOOP_END_KEY = "ab_loop_end"
         const val AUDIO_DELAY_KEY = "audio_delay"
         const val ENGINE_KEY = "engine"
+        const val ENGINE_SWITCHED_AUTOMATICALLY_KEY = "engine_switched_automatically"
+        const val ENGINE_CHOICE_KEY = "engine_choice"
+        const val SURFACE_WIDTH_KEY = "surface_width"
+        const val SURFACE_HEIGHT_KEY = "surface_height"
+        const val SECONDARY_SUBTITLE_KEY = "secondary_subtitle"
+        const val UPSCALER_KEY = "upscaler"
     }
 }
 
@@ -240,6 +252,68 @@ suspend fun MediaController.getAudioDelayMilliseconds(): Long {
     )
 }
 
+fun MediaController.setEngine(engine: PlaybackEngine) {
+    sendCustomCommand(
+        CustomCommands.SET_ENGINE.sessionCommand,
+        Bundle().apply {
+            putString(
+                CustomCommands.ENGINE_KEY,
+                engine.name,
+            )
+        },
+    )
+}
+
+/** mpv can't see a surface resize, so the screen reports every new size. */
+fun MediaController.setSurfaceSize(width: Int, height: Int) {
+    sendCustomCommand(
+        CustomCommands.SET_SURFACE_SIZE.sessionCommand,
+        Bundle().apply {
+            putInt(
+                CustomCommands.SURFACE_WIDTH_KEY,
+                width,
+            )
+            putInt(
+                CustomCommands.SURFACE_HEIGHT_KEY,
+                height,
+            )
+        },
+    )
+}
+
+/** Shows a second subtitle track (mpv only); a null group ID hides it. */
+fun MediaController.setSecondarySubtitle(trackGroupId: String?) {
+    sendCustomCommand(
+        CustomCommands.SET_SECONDARY_SUBTITLE.sessionCommand,
+        Bundle().apply {
+            putString(
+                CustomCommands.SECONDARY_SUBTITLE_KEY,
+                trackGroupId,
+            )
+        },
+    )
+}
+
+suspend fun MediaController.getSecondarySubtitle(): String? {
+    val result = sendCustomCommand(
+        CustomCommands.GET_SECONDARY_SUBTITLE.sessionCommand,
+        Bundle.EMPTY,
+    ).await()
+    return result.extras.getString(CustomCommands.SECONDARY_SUBTITLE_KEY)
+}
+
+fun MediaController.setUpscaler(upscaler: Upscaler) {
+    sendCustomCommand(
+        CustomCommands.SET_UPSCALER.sessionCommand,
+        Bundle().apply {
+            putString(
+                CustomCommands.UPSCALER_KEY,
+                upscaler.name,
+            )
+        },
+    )
+}
+
 fun MediaController.stopPlayerSession() {
     sendCustomCommand(
         CustomCommands.STOP_PLAYER_SESSION.sessionCommand,
@@ -332,6 +406,10 @@ internal fun Bundle.decoderServiceState(): DecoderServiceState {
             CustomCommands.AB_LOOP_END_KEY,
             C.TIME_UNSET,
         ).takeIf { it != C.TIME_UNSET },
+        engineSwitchedAutomatically = getBoolean(CustomCommands.ENGINE_SWITCHED_AUTOMATICALLY_KEY),
+        engineChoice = getString(CustomCommands.ENGINE_CHOICE_KEY)
+            ?.let { value -> PlaybackEngine.entries.find { it.name == value } }
+            ?: PlaybackEngine.AUTO,
         recoveryState = DecoderRecoveryState(
             status = status,
             trackType = trackType,

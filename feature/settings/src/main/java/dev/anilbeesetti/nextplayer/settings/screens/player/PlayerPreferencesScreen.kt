@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.common.extensions.isPipFeatureSupported
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
+import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
 import dev.anilbeesetti.nextplayer.core.model.ScreenOrientation
@@ -164,6 +165,18 @@ private fun PlayerPreferencesScreenContent(
                         )
                     },
                     isFirstItem = true,
+                )
+                ClickablePreferenceItem(
+                    title = stringResource(id = R.string.playback_engine),
+                    description = state.preferences.playbackEngine.label(),
+                    icon = NextIcons.Decoder,
+                    onClick = {
+                        onAction(
+                            PlayerPreferencesUiEvent.ShowDialog(
+                                value = PlayerPreferenceDialog.PlaybackEngineDialog,
+                            ),
+                        )
+                    },
                 )
                 PreferenceSlider(
                     title = stringResource(id = R.string.default_playback_speed),
@@ -308,6 +321,26 @@ private fun PlayerPreferencesScreenContent(
                     }
                 }
 
+                PlayerPreferenceDialog.PlaybackEngineDialog -> {
+                    OptionsDialog(
+                        text = stringResource(id = R.string.playback_engine),
+                        onDismissClick = {
+                            onAction(PlayerPreferencesUiEvent.ShowDialog(value = null))
+                        },
+                    ) {
+                        items(PlaybackEngine.entries.toTypedArray()) {
+                            RadioTextButton(
+                                text = it.label(),
+                                selected = it == state.preferences.playbackEngine,
+                                onClick = {
+                                    onAction(PlayerPreferencesUiEvent.UpdatePlaybackEngine(it))
+                                    onAction(PlayerPreferencesUiEvent.ShowDialog(value = null))
+                                },
+                            )
+                        }
+                    }
+                }
+
                 PlayerPreferenceDialog.ControlButtonsDialog -> {
                     OptionsDialog(
                         text = stringResource(id = R.string.control_buttons_alignment),
@@ -335,6 +368,15 @@ private fun PlayerPreferencesScreenContent(
         }
     }
 }
+
+@Composable
+private fun PlaybackEngine.label(): String = stringResource(
+    id = when (this) {
+        PlaybackEngine.AUTO -> R.string.engine_auto
+        PlaybackEngine.MEDIA3 -> R.string.engine_media3
+        PlaybackEngine.MPV -> R.string.engine_mpv
+    },
+)
 
 @DayNightPreview
 @Composable

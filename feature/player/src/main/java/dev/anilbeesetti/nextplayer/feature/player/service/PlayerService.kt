@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
@@ -57,7 +58,11 @@ import dev.anilbeesetti.nextplayer.core.model.LoopMode
 import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
+import dev.anilbeesetti.nextplayer.core.model.Upscaler
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
+import dev.anilbeesetti.nextplayer.engine.mpv.MpvConfig
+import dev.anilbeesetti.nextplayer.engine.mpv.MpvHwdec
+import dev.anilbeesetti.nextplayer.engine.mpv.MpvPlayer
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.R
 import dev.anilbeesetti.nextplayer.feature.player.extensions.abLoopEndMs
@@ -67,6 +72,7 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.audioDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.extensions.audioDelayMilliseconds
 import dev.anilbeesetti.nextplayer.feature.player.extensions.audioTrackIndex
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
+import dev.anilbeesetti.nextplayer.feature.player.extensions.engine
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudioIndex
 import dev.anilbeesetti.nextplayer.feature.player.extensions.ffmpegExtraction
@@ -83,14 +89,19 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.uriToSubtitleConfig
 import dev.anilbeesetti.nextplayer.feature.player.extensions.videoDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.extensions.videoZoom
 import dev.anilbeesetti.nextplayer.feature.player.extensions.withAbLoop
+import dev.anilbeesetti.nextplayer.feature.player.extensions.withEngine
 import dev.anilbeesetti.nextplayer.feature.player.extensions.withExternalAudio
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
+import dev.anilbeesetti.nextplayer.feature.player.model.DecoderRecoveryStatus
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderTrackType
 import dev.anilbeesetti.nextplayer.feature.player.model.playerMode
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.AudioDelay
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.DelayedAudioRenderersFactory
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.EngineExtensions
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.Media3EngineExtensions
+import dev.anilbeesetti.nextplayer.feature.player.service.engine.MpvEngineExtensions
+import dev.anilbeesetti.nextplayer.feature.player.service.engine.chooseEngine
+import dev.anilbeesetti.nextplayer.feature.player.service.engine.isUnsupportedByMedia3
 import dev.anilbeesetti.nextplayer.feature.player.utils.hasApiPosition
 import dev.anilbeesetti.nextplayer.feature.player.utils.isExplicitPlaylistItem
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager
@@ -127,6 +138,12 @@ class PlayerService : MediaSessionService() {
 
     /** Extensions of the engine that plays now. */
     private var engineExtensions: EngineExtensions? = null
+    private var exoPlayer: ExoPlayer? = null
+    private var mpvPlayer: MpvPlayer? = null
+    private var httpBridge: MediaHttpBridge? = null
+
+    /** True when the app, not the user, moved the current file to mpv. */
+    private var engineSwitchedAutomatically = false
     private var abLoop: Pair<Long, Long>? = null
 
     /** Pauses playback after [minutes]; zero or less cancels the timer. Lives in the service so it
@@ -152,6 +169,194 @@ class PlayerService : MediaSessionService() {
         )
         abLoop = if (valid) startMs to endMs else null
         publishPlaybackState()
+    }
+
+    private val activeEngine: PlaybackEngine
+        get() = if (mediaSession?.player is MpvPlayer) PlaybackEngine.MPV else PlaybackEngine.MEDIA3
+
+    /** The user's per-file or global engine choice, or null when the app may pick. */
+    private fun forcedEngine(item: MediaItem): PlaybackEngine? =
+        item.mediaMetadata.engine?.takeIf { it != PlaybackEngine.AUTO }
+            ?: playerPreferences.playbackEngine.takeIf { it != PlaybackEngine.AUTO }
+
+    private fun engineFor(item: MediaItem): PlaybackEngine = chooseEngine(
+        fileNames = listOfNotNull(
+            item.mediaMetadata.title?.toString(),
+            item.localConfiguration?.uri?.lastPathSegment,
+        ),
+        subtitleNames = item.localConfiguration?.subtitleConfigurations.orEmpty().flatMap {
+            listOfNotNull(
+                it.label,
+                it.uri.lastPathSegment,
+            )
+        },
+        fileEngine = item.mediaMetadata.engine,
+        defaultEngine = playerPreferences.playbackEngine,
+    )
+
+    private fun createMpvPlayer(): MpvPlayer? = runCatching {
+        MpvPlayer(
+            context = this,
+            config = MpvConfig(
+                preferredAudioLanguage = playerPreferences.preferredAudioLanguage,
+                preferredSubtitleLanguage = playerPreferences.preferredSubtitleLanguage,
+                handleAudioFocus = playerPreferences.requireAudioFocus,
+                pauseOnHeadsetDisconnect = playerPreferences.pauseOnHeadsetDisconnect,
+                resolveUrl = { uri ->
+                    if (NetworkUri.isNetworkUri(uri)) {
+                        (httpBridge ?: MediaHttpBridge(dataSourceFactory).also { httpBridge = it })
+                            .urlFor(uri)
+                    } else {
+                        null
+                    }
+                },
+            ),
+        ).also { player ->
+            player.pauseAtEndOfMediaItems = !playerPreferences.autoplay
+            player.onHwdecChanged = { publishDecoderState() }
+            mpvPlayer = player
+        }
+    }.onFailure {
+        Log.e(
+            ENGINE_LOG_TAG,
+            "mpv failed to start",
+            it,
+        )
+    }.getOrNull()
+
+    /**
+     * Makes [engine] the session's player. With [transfer], the queue, position and play state
+     * move across, so the current file reopens where it was; [pin] also keeps the current file on
+     * [engine] for the rest of the session.
+     */
+    private fun switchEngine(
+        engine: PlaybackEngine,
+        transfer: Boolean,
+        pin: Boolean = false,
+    ): Boolean = runCatching {
+        switchEngineOrThrow(
+            engine,
+            transfer,
+            pin,
+        )
+    }.onFailure {
+        Log.e(
+            ENGINE_LOG_TAG,
+            "could not switch to $engine",
+            it,
+        )
+    }.getOrDefault(false)
+
+    private fun switchEngineOrThrow(
+        engine: PlaybackEngine,
+        transfer: Boolean,
+        pin: Boolean,
+    ): Boolean {
+        val session = mediaSession ?: return false
+        val from = session.player
+        val to: Player = when (engine) {
+            PlaybackEngine.MPV -> mpvPlayer ?: createMpvPlayer() ?: return false
+            else -> exoPlayer ?: return false
+        }
+        if (from === to) return true
+        val gain = engineExtensions?.volumeGainMb ?: 0
+        if (transfer && from.mediaItemCount > 0) {
+            val index = from.currentMediaItemIndex
+            val position = from.currentPosition
+            val items = List(from.mediaItemCount) { from.getMediaItemAt(it) }.toMutableList()
+            items[index] = items[index].copy(positionMs = position).let {
+                if (pin) it.withEngine(engine) else it
+            }
+            to.setMediaItems(
+                items,
+                index,
+                position,
+            )
+            to.repeatMode = from.repeatMode
+            to.shuffleModeEnabled = from.shuffleModeEnabled
+            to.playbackParameters = from.playbackParameters
+            to.volume = from.volume
+            to.playWhenReady = from.playWhenReady
+            to.prepare()
+        }
+        from.removeListener(playbackStateListener)
+        session.player = to
+        to.addListener(playbackStateListener)
+        engineExtensions = if (to is MpvPlayer) MpvEngineExtensions(to) else media3Extensions
+        engineExtensions?.volumeGainMb = gain
+        if (from is MpvPlayer) {
+            from.release()
+            mpvPlayer = null
+        } else {
+            from.stop()
+            from.clearMediaItems()
+            from.clearVideoSurface()
+        }
+        if (transfer) to.currentMediaItem?.let(::applyItemSettings)
+        decoderRecoveryManager.onMediaItemChanged(audioMode = DecoderMode.AUTO)
+        publishPlaybackState()
+        publishDecoderState()
+        Log.i(
+            ENGINE_LOG_TAG,
+            "now playing on $engine",
+        )
+        return true
+    }
+
+    /** Media3 can't play the current file, so it reopens on mpv at the same position. */
+    private fun fallBackToMpv() {
+        serviceScope.launch {
+            if (activeEngine == PlaybackEngine.MPV) return@launch
+            engineSwitchedAutomatically = switchEngine(
+                PlaybackEngine.MPV,
+                transfer = true,
+                pin = true,
+            )
+            publishPlaybackState()
+        }
+    }
+
+    /** Copies the bundled shaders out of the APK once, then applies the chosen set. */
+    private fun applyUpscaler(player: MpvPlayer, upscaler: Upscaler) {
+        serviceScope.launch {
+            val paths = withContext(Dispatchers.IO) {
+                upscaler.shaderAssets.map { asset ->
+                    File(
+                        filesDir,
+                        asset,
+                    ).also { file ->
+                        if (!file.exists()) {
+                            file.parentFile?.mkdirs()
+                            assets.open(asset).use { input ->
+                                file.outputStream().use { input.copyTo(it) }
+                            }
+                        }
+                    }.path
+                }
+            }
+            if (mpvPlayer === player) player.setShaders(paths)
+        }
+    }
+
+    /** Delays and the A-B loop of [item], applied to the engine that plays it. */
+    private fun applyItemSettings(item: MediaItem) {
+        val metadata = item.mediaMetadata
+        (mediaSession?.player as? MpvPlayer)?.let { mpv ->
+            mpv.setHwdec((metadata.videoDecoderMode ?: DecoderMode.AUTO).mpvHwdec())
+            applyUpscaler(
+                mpv,
+                playerPreferences.upscaler,
+            )
+        }
+        engineExtensions?.run {
+            subtitleDelayMs = metadata.subtitleDelayMilliseconds ?: 0L
+            subtitleSpeed = metadata.subtitleSpeed ?: 1f
+            audioDelayMs = metadata.audioDelayMilliseconds ?: 0L
+        }
+        setAbLoop(
+            startMs = metadata.abLoopStartMs ?: C.TIME_UNSET,
+            endMs = metadata.abLoopEndMs ?: C.TIME_UNSET,
+        )
     }
 
     /** Remembers the user's A-B points for the current file. */
@@ -203,6 +408,15 @@ class PlayerService : MediaSessionService() {
             putString(
                 CustomCommands.ENGINE_KEY,
                 engineExtensions?.engine?.name,
+            )
+            putBoolean(
+                CustomCommands.ENGINE_SWITCHED_AUTOMATICALLY_KEY,
+                engineSwitchedAutomatically,
+            )
+            putString(
+                CustomCommands.ENGINE_CHOICE_KEY,
+                session.player.currentMediaItem?.mediaMetadata?.engine
+                    ?.takeIf { !engineSwitchedAutomatically }?.name,
             )
             putLong(
                 CustomCommands.AB_LOOP_START_KEY,
@@ -348,10 +562,14 @@ class PlayerService : MediaSessionService() {
 
     private val playbackStateListener = object : Player.Listener {
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
-            val player = mediaSession?.player as? ExoPlayer ?: return
+            val player = mediaSession?.player ?: return
             // Autoplay controls the implicit folder queue; explicitly chosen playlists play in full.
-            player.pauseAtEndOfMediaItems = !playerPreferences.autoplay &&
+            val pause = !playerPreferences.autoplay &&
                 player.currentMediaItem?.isExplicitPlaylistItem != true
+            when (player) {
+                is ExoPlayer -> player.pauseAtEndOfMediaItems = pause
+                is MpvPlayer -> player.pauseAtEndOfMediaItems = pause
+            }
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -360,6 +578,27 @@ class PlayerService : MediaSessionService() {
                 reason,
             )
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
+            // Files that need mpv move there; files pinned to Media3 move back. Others stay put.
+            mediaItem?.let { item ->
+                val target = engineFor(item)
+                val move = when (target) {
+                    PlaybackEngine.MPV -> activeEngine != PlaybackEngine.MPV
+
+                    else ->
+                        activeEngine == PlaybackEngine.MPV &&
+                            forcedEngine(item) == PlaybackEngine.MEDIA3
+                }
+                if (move) {
+                    serviceScope.launch {
+                        engineSwitchedAutomatically = false
+                        switchEngine(
+                            target,
+                            transfer = true,
+                        )
+                    }
+                    return
+                }
+            }
             // Each file gets its own remembered loop, or none.
             setAbLoop(
                 startMs = mediaItem?.mediaMetadata?.abLoopStartMs ?: C.TIME_UNSET,
@@ -543,6 +782,12 @@ class PlayerService : MediaSessionService() {
 
         override fun onPlayerError(error: PlaybackException) {
             val item = mediaSession?.player?.currentMediaItem
+            if (activeEngine == PlaybackEngine.MEDIA3 && item != null &&
+                error.isUnsupportedByMedia3 && forcedEngine(item) == null
+            ) {
+                fallBackToMpv()
+                return
+            }
             val primaryParserError = item != null &&
                 item.copy(videoDecoderMode = DecoderMode.HW_PLUS).usesFfmpegExtractor &&
                 item.hasPrimaryParserError(error)
@@ -566,6 +811,12 @@ class PlayerService : MediaSessionService() {
                     error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
                         !isMediaItemReady,
             )
+            // Every Media3 decoder failed; mpv's own FFmpeg build may still play the file.
+            if (decoderRecoveryManager.state.status == DecoderRecoveryStatus.FAILED &&
+                item != null && forcedEngine(item) == null
+            ) {
+                fallBackToMpv()
+            }
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -670,6 +921,14 @@ class PlayerService : MediaSessionService() {
             val request = serviceScope.future {
                 val updatedMediaItems = withContext(Dispatchers.Default) {
                     updatedMediaItemsWithMetadata(mediaItems = mediaItems)
+                }
+                // The session applies the items to whichever player it has once this returns.
+                updatedMediaItems.getOrNull(startIndex.coerceAtLeast(0))?.let { item ->
+                    engineSwitchedAutomatically = false
+                    switchEngine(
+                        engineFor(item),
+                        transfer = false,
+                    )
                 }
                 MediaSession.MediaItemsWithStartPosition(
                     updatedMediaItems,
@@ -863,6 +1122,14 @@ class PlayerService : MediaSessionService() {
                 CustomCommands.SET_VIDEO_DECODER_MODE -> {
                     val mode = args.decoderMode(CustomCommands.VIDEO_DECODER_MODE_KEY)
                         ?: return@future SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE)
+                    (mediaSession?.player as? MpvPlayer)?.let { mpv ->
+                        mpv.setHwdec(mode.mpvHwdec())
+                        saveDecoderMode(
+                            DecoderTrackType.VIDEO,
+                            mode = mode,
+                        )
+                        return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                    }
                     val player = mediaSession?.player as? ExoPlayer
                         ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
                     decoderRecoveryManager.onUserSelection(
@@ -894,6 +1161,10 @@ class PlayerService : MediaSessionService() {
                 CustomCommands.SET_AUDIO_DECODER_MODE -> {
                     val mode = args.decoderMode(CustomCommands.AUDIO_DECODER_MODE_KEY)
                         ?: return@future SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE)
+                    // mpv decodes audio with its own FFmpeg build; there is nothing to switch.
+                    if (mediaSession?.player is MpvPlayer) {
+                        return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                    }
                     val player = mediaSession?.player as? ExoPlayer
                         ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
                     decoderRecoveryManager.onUserSelection(
@@ -981,6 +1252,85 @@ class PlayerService : MediaSessionService() {
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 
+                CustomCommands.SET_ENGINE -> {
+                    val engine = args.getString(CustomCommands.ENGINE_KEY)
+                        ?.let { value -> PlaybackEngine.entries.find { it.name == value } }
+                        ?: return@future SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE)
+                    val player = mediaSession?.player
+                    val item = player?.currentMediaItem
+                        ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    val choice = engine.takeIf { it != PlaybackEngine.AUTO }
+                    Log.i(
+                        ENGINE_LOG_TAG,
+                        "user picked $engine",
+                    )
+                    applicationScope.launch {
+                        mediaRepository.updateEngine(
+                            uri = item.mediaId,
+                            engine = choice,
+                        )
+                    }
+                    // Only extras change, so the current engine keeps playing until the switch.
+                    val pinned = item.withEngine(choice)
+                    player.replaceMediaItem(
+                        player.currentMediaItemIndex,
+                        pinned,
+                    )
+                    engineSwitchedAutomatically = false
+                    val switched = switchEngine(
+                        engineFor(pinned),
+                        transfer = true,
+                    )
+                    publishPlaybackState()
+                    return@future SessionResult(
+                        if (switched) {
+                            SessionResult.RESULT_SUCCESS
+                        } else {
+                            SessionResult.RESULT_ERROR_INVALID_STATE
+                        },
+                    )
+                }
+
+                CustomCommands.SET_SURFACE_SIZE -> {
+                    mpvPlayer?.setSurfaceSize(
+                        width = args.getInt(CustomCommands.SURFACE_WIDTH_KEY),
+                        height = args.getInt(CustomCommands.SURFACE_HEIGHT_KEY),
+                    )
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
+                CustomCommands.GET_SECONDARY_SUBTITLE -> {
+                    return@future SessionResult(
+                        SessionResult.RESULT_SUCCESS,
+                        Bundle().apply {
+                            putString(
+                                CustomCommands.SECONDARY_SUBTITLE_KEY,
+                                mpvPlayer?.secondarySubtitleGroupId,
+                            )
+                        },
+                    )
+                }
+
+                CustomCommands.SET_SECONDARY_SUBTITLE -> {
+                    val mpv = mpvPlayer
+                        ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    mpv.setSecondarySubtitle(args.getString(CustomCommands.SECONDARY_SUBTITLE_KEY))
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
+                CustomCommands.SET_UPSCALER -> {
+                    val upscaler = args.getString(CustomCommands.UPSCALER_KEY)
+                        ?.let { value -> Upscaler.entries.find { it.name == value } }
+                        ?: return@future SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE)
+                    mpvPlayer?.let {
+                        applyUpscaler(
+                            it,
+                            upscaler,
+                        )
+                    }
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
                 CustomCommands.START_BACKGROUND_PLAYBACK -> {
                     return@future startBackgroundPlayback(
                         session,
@@ -1063,6 +1413,11 @@ class PlayerService : MediaSessionService() {
         if (generation != playbackRequestGeneration || mediaSession !== session) {
             return SessionResult(SessionError.ERROR_INVALID_STATE)
         }
+        engineSwitchedAutomatically = false
+        switchEngine(
+            engineFor(updatedItems[index]),
+            transfer = false,
+        )
         return session.player.run {
             setMediaItems(
                 updatedItems,
@@ -1160,6 +1515,7 @@ class PlayerService : MediaSessionService() {
 
         decoderManager.attach(player = player)
         player.addAnalyticsListener(decoderAnalyticsListener)
+        exoPlayer = player
         media3Extensions = Media3EngineExtensions(
             player = player,
             audioDelay = audioDelay,
@@ -1256,6 +1612,7 @@ class PlayerService : MediaSessionService() {
     override fun onDestroy() {
         cancelPendingMediaItems()
         super.onDestroy()
+        val sessionPlayer = mediaSession?.player
         artworkLoadJob?.cancel()
         media3Extensions?.release()
         media3Extensions = null
@@ -1269,6 +1626,13 @@ class PlayerService : MediaSessionService() {
             release()
             mediaSession = null
         }
+        httpBridge?.close()
+        httpBridge = null
+        // The session released its own player; release the engine that sat idle.
+        mpvPlayer?.takeIf { it !== sessionPlayer }?.release()
+        mpvPlayer = null
+        exoPlayer?.takeIf { it !== sessionPlayer }?.release()
+        exoPlayer = null
         // Queue release before a new service can open another connection.
         applicationScope.launch(start = CoroutineStart.UNDISPATCHED) { dataSourceFactory.release() }
         serviceScope.cancel()
@@ -1382,13 +1746,35 @@ class PlayerService : MediaSessionService() {
                             )
                         }.build(),
                     )
-                }.build().withExternalAudio(uris = externalAudio)
+                }.build()
+                    .withExternalAudio(uris = externalAudio)
+                    .withEngine(mediaItem.mediaMetadata.engine ?: videoState?.engine)
             }
         }.awaitAll()
     }
 
     private fun publishDecoderState() {
         val session = mediaSession ?: return
+        (session.player as? MpvPlayer)?.let { mpv ->
+            val hardware = mpv.currentHwdec.let { !it.isNullOrEmpty() && it != "no" }
+            session.sessionExtras = Bundle(session.sessionExtras).apply {
+                putString(
+                    CustomCommands.VIDEO_DECODER_MODE_KEY,
+                    (if (hardware) DecoderMode.HARDWARE else DecoderMode.FFMPEG).name,
+                )
+                putString(
+                    CustomCommands.AUDIO_DECODER_MODE_KEY,
+                    DecoderMode.FFMPEG.name,
+                )
+                putString(
+                    CustomCommands.DECODER_RECOVERY_STATUS_KEY,
+                    DecoderRecoveryStatus.NONE.name,
+                )
+                remove(CustomCommands.DECODER_RECOVERY_TRACK_TYPE_KEY)
+                remove(CustomCommands.UNSUPPORTED_DECODER_MODE_KEY)
+            }
+            return
+        }
         val recoveryState = decoderRecoveryManager.state
         session.sessionExtras = Bundle(session.sessionExtras).apply {
             putString(
@@ -1690,6 +2076,26 @@ private val REMOTE_SCHEMES = setOf(
 private fun String.toDecoderModeOrNull(): DecoderMode? = DecoderMode.entries.find {
     it.name == this
 }
+
+/** SW means mpv's software decoders; every other mode uses MediaCodec with copy-back. */
+private fun DecoderMode.mpvHwdec(): MpvHwdec =
+    if (this == DecoderMode.FFMPEG) MpvHwdec.SOFTWARE else MpvHwdec.HARDWARE
+
+/** Shader files in the APK's assets, in the order mpv applies them. */
+private val Upscaler.shaderAssets: List<String>
+    get() = when (this) {
+        Upscaler.OFF -> emptyList()
+
+        Upscaler.ANIME4K -> listOf(
+            "shaders/Anime4K_Clamp_Highlights.glsl",
+            "shaders/Anime4K_Restore_CNN_S.glsl",
+            "shaders/Anime4K_Upscale_CNN_x2_S.glsl",
+        )
+
+        Upscaler.FSR -> listOf("shaders/FSR.glsl")
+    }
+
+private const val ENGINE_LOG_TAG = "Engine"
 
 internal fun String.audioDecoderMode(): DecoderMode =
     if (startsWith("ffmpeg")) DecoderMode.FFMPEG else DecoderMode.HARDWARE

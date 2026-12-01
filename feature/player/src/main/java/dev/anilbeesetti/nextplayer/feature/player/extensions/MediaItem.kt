@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.decoderMode
 
@@ -41,6 +42,7 @@ private const val MEDIA_METADATA_FFMPEG_EXTRACTION_KEY = "media_metadata_ffmpeg_
 private const val MEDIA_METADATA_AUDIO_DELAY_KEY = "media_metadata_audio_delay"
 private const val MEDIA_METADATA_AB_LOOP_START_KEY = "media_metadata_ab_loop_start"
 private const val MEDIA_METADATA_AB_LOOP_END_KEY = "media_metadata_ab_loop_end"
+private const val MEDIA_METADATA_ENGINE_KEY = "media_metadata_engine"
 
 private fun Bundle.setExtras(
     positionMs: Long?,
@@ -211,6 +213,27 @@ val MediaMetadata.abLoopEndMs: Long?
         getLong(MEDIA_METADATA_AB_LOOP_END_KEY)
             .takeIf { containsKey(MEDIA_METADATA_AB_LOOP_END_KEY) }
     }
+
+/** The engine chosen for this item by the user or by a fallback; null lets the app decide. */
+val MediaMetadata.engine: PlaybackEngine?
+    get() = extras?.getString(MEDIA_METADATA_ENGINE_KEY)
+        ?.let { value -> PlaybackEngine.entries.find { it.name == value } }
+
+fun MediaItem.withEngine(engine: PlaybackEngine?): MediaItem = buildUpon()
+    .setMediaMetadata(
+        mediaMetadata.buildUpon().setExtras(
+            (mediaMetadata.extras?.let(block = ::Bundle) ?: Bundle()).apply {
+                if (engine == null || engine == PlaybackEngine.AUTO) {
+                    remove(MEDIA_METADATA_ENGINE_KEY)
+                } else {
+                    putString(
+                        MEDIA_METADATA_ENGINE_KEY,
+                        engine.name,
+                    )
+                }
+            },
+        ).build(),
+    ).build()
 
 /** Sets or, with null points, removes the remembered A-B loop. */
 fun MediaItem.withAbLoop(startMs: Long?, endMs: Long?): MediaItem = buildUpon()

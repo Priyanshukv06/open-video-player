@@ -52,7 +52,10 @@ import dev.anilbeesetti.nextplayer.feature.player.service.decoderServiceState
 import dev.anilbeesetti.nextplayer.feature.player.service.retainPlaybackUriPermissions
 import dev.anilbeesetti.nextplayer.feature.player.service.setAbLoop
 import dev.anilbeesetti.nextplayer.feature.player.service.setAudioDecoderMode
+import dev.anilbeesetti.nextplayer.feature.player.service.setEngine
 import dev.anilbeesetti.nextplayer.feature.player.service.setSleepTimer
+import dev.anilbeesetti.nextplayer.feature.player.service.setSurfaceSize
+import dev.anilbeesetti.nextplayer.feature.player.service.setUpscaler
 import dev.anilbeesetti.nextplayer.feature.player.service.setVideoDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.startBackgroundPlayback
 import dev.anilbeesetti.nextplayer.feature.player.service.stopPlayerSession
@@ -127,6 +130,13 @@ class PlayerActivity : ComponentActivity() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             updateKeepScreenOnFlag()
+        }
+
+        override fun onSurfaceSizeChanged(width: Int, height: Int) {
+            mediaController?.setSurfaceSize(
+                width = width,
+                height = height,
+            )
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -337,6 +347,8 @@ class PlayerActivity : ComponentActivity() {
         setScreenPinned = { pinned ->
             runCatching { if (pinned) startLockTask() else stopLockTask() }
         },
+        setEngine = { engine -> mediaController?.setEngine(engine) },
+        setUpscaler = { upscaler -> mediaController?.setUpscaler(upscaler) },
     )
 
     private fun requestVideoRename() {

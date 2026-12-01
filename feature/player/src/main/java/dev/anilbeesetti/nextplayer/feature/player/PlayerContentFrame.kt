@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -21,6 +22,7 @@ import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
 import androidx.media3.ui.compose.modifiers.resizeWithContentScale
 import androidx.media3.ui.compose.state.rememberPresentationState
+import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.feature.player.extensions.toContentScale
 import dev.anilbeesetti.nextplayer.feature.player.state.CuesState
 import dev.anilbeesetti.nextplayer.feature.player.state.PictureInPictureState
@@ -42,6 +44,7 @@ fun PlayerContentFrame(
     subtitlePositionState: SubtitlePositionState,
     videoVisible: Boolean = true,
     displayAspectRatio: Float? = null,
+    engine: PlaybackEngine = PlaybackEngine.MEDIA3,
 ) {
     val presentationState = rememberPresentationState(player = player)
     val videoModifier = Modifier
@@ -69,21 +72,24 @@ fun PlayerContentFrame(
         }
     Box(modifier.fillMaxSize()) {
         if (videoVisible) {
-            PlayerSurface(
-                player = player,
-                surfaceType = SURFACE_TYPE_SURFACE_VIEW,
-                modifier = videoModifier
-                    .onGloballyPositioned {
-                        val bounds = it.boundsInWindow()
-                        val rect = Rect(
-                            bounds.left.toInt(),
-                            bounds.top.toInt(),
-                            bounds.right.toInt(),
-                            bounds.bottom.toInt(),
-                        )
-                        pictureInPictureState.setVideoViewRect(rect)
-                    },
-            )
+            // A new engine has no surface yet; a fresh SurfaceView hands it one through the session.
+            key(engine) {
+                PlayerSurface(
+                    player = player,
+                    surfaceType = SURFACE_TYPE_SURFACE_VIEW,
+                    modifier = videoModifier
+                        .onGloballyPositioned {
+                            val bounds = it.boundsInWindow()
+                            val rect = Rect(
+                                bounds.left.toInt(),
+                                bounds.top.toInt(),
+                                bounds.right.toInt(),
+                                bounds.bottom.toInt(),
+                            )
+                            pictureInPictureState.setVideoViewRect(rect)
+                        },
+                )
+            }
         }
 
         AnimatedVisibility(

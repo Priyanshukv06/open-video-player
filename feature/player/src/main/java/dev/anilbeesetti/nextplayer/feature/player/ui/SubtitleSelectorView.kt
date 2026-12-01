@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,10 +39,13 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getName
+import dev.anilbeesetti.nextplayer.feature.player.service.getSecondarySubtitle
+import dev.anilbeesetti.nextplayer.feature.player.service.setSecondarySubtitle
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberSubtitleOptionsState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberTracksState
@@ -61,7 +65,17 @@ fun BoxScope.SubtitleSelectorView(
     onSelectSubtitleClick: () -> Unit,
     onEvent: (SubtitleOptionsEvent) -> Unit = {},
     onDismiss: () -> Unit,
+    showSecondarySubtitle: Boolean = false,
 ) {
+    var secondaryGroupId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(
+        show,
+        showSecondarySubtitle,
+    ) {
+        if (show && showSecondarySubtitle) {
+            secondaryGroupId = (player as? MediaController)?.getSecondarySubtitle()
+        }
+    }
     val subtitleTracksState = rememberTracksState(
         player = player,
         C.TRACK_TYPE_TEXT,
@@ -104,6 +118,37 @@ fun BoxScope.SubtitleSelectorView(
                     onDismiss()
                 },
             )
+            if (showSecondarySubtitle && subtitleTracksState.tracks.size > 1) {
+                // mpv shows the second track at the top of the picture.
+                Spacer(modifier = Modifier.size(16.dp))
+                Text(
+                    text = stringResource(R.string.secondary_subtitle),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                subtitleTracksState.tracks.forEachIndexed { index, track ->
+                    val groupId = track.mediaTrackGroup.id
+                    RadioButtonRow(
+                        selected = secondaryGroupId?.let { groupId.endsWith(it) } == true,
+                        text = track.mediaTrackGroup.getName(
+                            C.TRACK_TYPE_TEXT,
+                            index = index,
+                        ),
+                        onClick = {
+                            (player as? MediaController)?.setSecondarySubtitle(groupId)
+                            secondaryGroupId = groupId
+                        },
+                    )
+                }
+                RadioButtonRow(
+                    selected = secondaryGroupId == null,
+                    text = stringResource(R.string.secondary_subtitle_off),
+                    onClick = {
+                        (player as? MediaController)?.setSecondarySubtitle(null)
+                        secondaryGroupId = null
+                    },
+                )
+            }
             Spacer(modifier = Modifier.size(16.dp))
             FilledTonalButton(
                 modifier = Modifier.fillMaxWidth(),

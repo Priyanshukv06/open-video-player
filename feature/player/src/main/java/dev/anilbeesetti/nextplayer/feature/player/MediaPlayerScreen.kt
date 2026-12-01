@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
@@ -147,6 +148,19 @@ internal fun MediaPlayerContent(
         savedOffsetY = playerPreferences.subtitleOffsetY,
         onPositionSaved = { onAction(PlayerAction.UpdateSubtitleOffset(it)) },
     )
+    val serviceState = state.decoderServiceState
+    LaunchedEffect(
+        serviceState.engine,
+        serviceState.engineSwitchedAutomatically,
+    ) {
+        if (serviceState.engine == PlaybackEngine.MPV && serviceState.engineSwitchedAutomatically) {
+            Toast.makeText(
+                context,
+                R.string.engine_switched_to_mpv,
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
     val hapticFeedback = LocalHapticFeedback.current
     var wasDraggingSubtitle by remember { mutableStateOf(false) }
     LaunchedEffect(subtitlePositionState.isDragging) {
@@ -189,6 +203,7 @@ internal fun MediaPlayerContent(
                 videoZoomAndContentScaleState = videoZoomAndContentScaleState,
                 videoVisible = api?.videoVisible ?: true,
                 displayAspectRatio = api?.displayAspectRatio,
+                engine = state.decoderServiceState.engine,
                 cuesState = cuesState,
                 subtitlePositionState = subtitlePositionState,
                 subtitleConfiguration = SubtitleConfiguration(

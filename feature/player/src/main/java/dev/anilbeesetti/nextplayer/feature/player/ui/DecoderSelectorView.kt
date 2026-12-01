@@ -28,6 +28,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
+import dev.anilbeesetti.nextplayer.core.model.Upscaler
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderTrackType
@@ -43,6 +45,11 @@ fun BoxScope.DecoderSelectorView(
     audioMode: DecoderMode?,
     onVideoModeSelected: (DecoderMode) -> Unit,
     onAudioModeSelected: (DecoderMode) -> Unit,
+    engine: PlaybackEngine = PlaybackEngine.MEDIA3,
+    engineChoice: PlaybackEngine = PlaybackEngine.AUTO,
+    onEngineSelected: (PlaybackEngine) -> Unit = {},
+    upscaler: Upscaler = Upscaler.OFF,
+    onUpscalerSelected: (Upscaler) -> Unit = {},
 ) {
     var selectedTrackType by rememberSaveable { mutableStateOf(DecoderTrackType.VIDEO) }
 
@@ -73,9 +80,115 @@ fun BoxScope.DecoderSelectorView(
                     DecoderTrackType.AUDIO -> onAudioModeSelected
                 },
             )
+            ChoiceGroup(title = stringResource(R.string.engine)) {
+                PlaybackEngine.entries.forEach { option ->
+                    ChoiceRow(
+                        label = stringResource(option.labelRes),
+                        description = stringResource(option.descriptionRes),
+                        selected = option == engineChoice,
+                        onClick = { onEngineSelected(option) },
+                    )
+                }
+            }
+            if (engine == PlaybackEngine.MPV) {
+                ChoiceGroup(title = stringResource(R.string.upscaling)) {
+                    Upscaler.entries.forEach { option ->
+                        ChoiceRow(
+                            label = stringResource(option.labelRes),
+                            description = option.descriptionRes?.let { stringResource(it) },
+                            selected = option == upscaler,
+                            onClick = { onUpscalerSelected(option) },
+                        )
+                    }
+                }
+            }
         }
     }
 }
+
+@Composable
+private fun ChoiceGroup(title: String, content: @Composable () -> Unit) {
+    Column(modifier = Modifier.selectableGroup()) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        content()
+    }
+}
+
+@Composable
+private fun ChoiceRow(
+    label: String,
+    description: String?,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape = RoundedCornerShape(4.dp))
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.RadioButton,
+            )
+            .padding(
+                horizontal = 4.dp,
+                vertical = 8.dp,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = null,
+        )
+        Column {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            description?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+private val PlaybackEngine.labelRes: Int
+    get() = when (this) {
+        PlaybackEngine.AUTO -> R.string.engine_auto
+        PlaybackEngine.MEDIA3 -> R.string.engine_media3
+        PlaybackEngine.MPV -> R.string.engine_mpv
+    }
+
+private val PlaybackEngine.descriptionRes: Int
+    get() = when (this) {
+        PlaybackEngine.AUTO -> R.string.engine_auto_description
+        PlaybackEngine.MEDIA3 -> R.string.engine_media3_description
+        PlaybackEngine.MPV -> R.string.engine_mpv_description
+    }
+
+private val Upscaler.labelRes: Int
+    get() = when (this) {
+        Upscaler.OFF -> R.string.upscaler_off
+        Upscaler.ANIME4K -> R.string.upscaler_anime4k
+        Upscaler.FSR -> R.string.upscaler_fsr
+    }
+
+private val Upscaler.descriptionRes: Int?
+    get() = when (this) {
+        Upscaler.OFF -> null
+        Upscaler.ANIME4K -> R.string.upscaler_anime4k_description
+        Upscaler.FSR -> R.string.upscaler_fsr_description
+    }
 
 @Composable
 private fun DecoderTrackTypeSelector(

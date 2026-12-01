@@ -10,7 +10,9 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.extractor.metadata.Chapter
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
+import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.Upscaler
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.feature.player.AbLoop
 import dev.anilbeesetti.nextplayer.feature.player.NightMode
@@ -57,6 +59,10 @@ fun BoxScope.OverlayShowView(
     onMuteClick: () -> Unit = {},
     onKidsLock: (pinScreen: Boolean) -> Unit = {},
     onAudioDelayChanged: (mediaItem: MediaItem, delayMs: Long) -> Unit = { _, _ -> },
+    engine: PlaybackEngine = PlaybackEngine.MEDIA3,
+    engineChoice: PlaybackEngine = PlaybackEngine.AUTO,
+    onEngineSelected: (PlaybackEngine) -> Unit = {},
+    onUpscalerSelected: (Upscaler) -> Unit = {},
 ) {
     Box(
         modifier = Modifier
@@ -84,6 +90,11 @@ fun BoxScope.OverlayShowView(
         audioMode = audioDecoderMode,
         onVideoModeSelected = onVideoDecoderModeSelected,
         onAudioModeSelected = onAudioDecoderModeSelected,
+        engine = engine,
+        engineChoice = engineChoice,
+        onEngineSelected = onEngineSelected,
+        upscaler = playerPreferences.upscaler,
+        onUpscalerSelected = onUpscalerSelected,
     )
 
     SubtitleSelectorView(
@@ -94,6 +105,7 @@ fun BoxScope.OverlayShowView(
         onSelectSubtitleClick = onSelectSubtitleClick,
         onEvent = onSubtitleOptionEvent,
         onDismiss = onDismiss,
+        showSecondarySubtitle = engine == PlaybackEngine.MPV,
     )
 
     PlaybackSpeedSelectorView(

@@ -30,4 +30,7 @@ data class DecoderServiceState(
     val engine: PlaybackEngine = PlaybackEngine.MEDIA3,
     val abLoopStartMs: Long? = null,
     val abLoopEndMs: Long? = null,
+    val engineSwitchedAutomatically: Boolean = false,
+    /** The engine the user picked for this file; AUTO when the app chooses. */
+    val engineChoice: PlaybackEngine = PlaybackEngine.AUTO,
 )

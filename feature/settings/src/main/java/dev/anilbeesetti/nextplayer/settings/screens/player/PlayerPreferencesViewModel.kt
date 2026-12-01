@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.anilbeesetti.nextplayer.core.common.extensions.round
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
+import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
 import dev.anilbeesetti.nextplayer.core.model.ScreenOrientation
@@ -47,6 +48,12 @@ class PlayerPreferencesViewModel(
             is PlayerPreferencesUiEvent.ShowDialog -> showDialog(action.value)
 
             is PlayerPreferencesUiEvent.UpdatePlaybackResume -> updatePlaybackResume(action.resume)
+
+            is PlayerPreferencesUiEvent.UpdatePlaybackEngine -> viewModelScope.launch {
+                preferencesRepository.updatePlayerPreferences {
+                    it.copy(playbackEngine = action.engine)
+                }
+            }
 
             is PlayerPreferencesUiEvent.ToggleAutoplay -> toggleAutoplay()
 
@@ -194,6 +201,7 @@ sealed interface PlayerPreferenceDialog {
     data object ResumeDialog : PlayerPreferenceDialog
     data object PlayerScreenOrientationDialog : PlayerPreferenceDialog
     data object ControlButtonsDialog : PlayerPreferenceDialog
+    data object PlaybackEngineDialog : PlayerPreferenceDialog
 }
 
 sealed interface PlayerPreferencesUiEvent {
@@ -201,6 +209,7 @@ sealed interface PlayerPreferencesUiEvent {
 
     data class ShowDialog(val value: PlayerPreferenceDialog?) : PlayerPreferencesUiEvent
     data class UpdatePlaybackResume(val resume: Resume) : PlayerPreferencesUiEvent
+    data class UpdatePlaybackEngine(val engine: PlaybackEngine) : PlayerPreferencesUiEvent
     data object ToggleAutoplay : PlayerPreferencesUiEvent
     data object ToggleTunneledPlayback : PlayerPreferencesUiEvent
     data object ToggleAutoPip : PlayerPreferencesUiEvent

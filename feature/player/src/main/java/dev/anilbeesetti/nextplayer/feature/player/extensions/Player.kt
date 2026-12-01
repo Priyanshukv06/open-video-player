@@ -9,6 +9,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.common.Logger
+import dev.anilbeesetti.nextplayer.engine.mpv.MpvPlayer
 import dev.anilbeesetti.nextplayer.feature.player.service.setMediaControllerIsScrubbingModeEnabled
 
 /**
@@ -131,5 +132,6 @@ fun Player.setIsScrubbingModeEnabled(enabled: Boolean) {
     when (this) {
         is MediaController -> this.setMediaControllerIsScrubbingModeEnabled(enabled = enabled)
         is ExoPlayer -> this.isScrubbingModeEnabled = enabled
+        is MpvPlayer -> this.scrubbing = enabled
     }
 }

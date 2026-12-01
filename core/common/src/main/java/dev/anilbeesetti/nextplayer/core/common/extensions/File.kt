@@ -12,24 +12,35 @@ fun String.isValidFileName(): Boolean = isNotBlank() &&
     this != ".." &&
     none { it == '/' || it == '\\' || it == '\u0000' }
 
+/** Sidecar subtitle formats; the last six play on the mpv engine. */
+private val SUBTITLE_EXTENSIONS = listOf(
+    "srt",
+    "ssa",
+    "ass",
+    "vtt",
+    "ttml",
+    "smi",
+    "sami",
+    "sub",
+    "idx",
+    "sup",
+    "mpl",
+)
+
 suspend fun File.getSubtitles(): List<File> = withContext(Dispatchers.IO) {
     val mediaName = this@getSubtitles.nameWithoutExtension
     val parentDir = this@getSubtitles.parentFile
-    val subtitleExtensions = listOf(
-        "srt",
-        "ssa",
-        "ass",
-        "vtt",
-        "ttml",
-    )
 
-    subtitleExtensions.mapNotNull { extension ->
+    val found = SUBTITLE_EXTENSIONS.mapNotNull { extension ->
         val file = File(
             parentDir,
             "$mediaName.$extension",
         )
         file.takeIf { it.exists() && it.isFile }
     }
+    // VobSub keeps its pictures in a .sub beside the .idx; only the .idx is a track.
+    val hasVobSubIndex = found.any { it.extension == "idx" }
+    found.filterNot { hasVobSubIndex && it.extension == "sub" }
 }
 
 suspend fun File.getLocalSubtitles(
@@ -61,16 +72,7 @@ fun String.getThumbnail(): File? {
     return null
 }
 
-fun File.isSubtitle(): Boolean {
-    val subtitleExtensions = listOf(
-        "srt",
-        "ssa",
-        "ass",
-        "vtt",
-        "ttml",
-    )
-    return extension.lowercase() in subtitleExtensions
-}
+fun File.isSubtitle(): Boolean = extension.lowercase() in SUBTITLE_EXTENSIONS
 
 fun File.deleteFiles() {
     try {

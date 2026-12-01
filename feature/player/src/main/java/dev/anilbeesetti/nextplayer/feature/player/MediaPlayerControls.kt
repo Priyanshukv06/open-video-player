@@ -341,6 +341,15 @@ internal fun MediaPlayerControls(
                     ).show()
                     dismissOverlay()
                 },
+                engine = state.decoderServiceState.engine,
+                engineChoice = state.decoderServiceState.engineChoice,
+                onEngineSelected = {
+                    onAction(PlayerAction.SetEngine(it))
+                    dismissOverlay()
+                },
+                onUpscalerSelected = { upscaler ->
+                    onAction(PlayerAction.SetUpscaler(upscaler))
+                },
                 onAudioDelayChanged = { item, delay ->
                     onAction(
                         PlayerAction.SaveAudioDelay(

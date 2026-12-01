@@ -70,6 +70,8 @@ data class PlayerPreferences(
     // Night mode levels from 0 to 1; whether night mode is on is chosen per player session.
     val nightModeDim: Float = 0.5f,
     val nightModeWarmth: Float = 0.4f,
+    val playbackEngine: PlaybackEngine = PlaybackEngine.AUTO,
+    val upscaler: Upscaler = Upscaler.OFF,
 ) {
 
     companion object {
