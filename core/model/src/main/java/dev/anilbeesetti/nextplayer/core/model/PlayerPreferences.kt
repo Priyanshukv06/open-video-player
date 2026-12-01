@@ -74,6 +74,8 @@ data class PlayerPreferences(
     val upscaler: Upscaler = Upscaler.OFF,
     val videoAdjustments: VideoAdjustments = VideoAdjustments(),
     val audioEffects: AudioEffects = AudioEffects(),
+    /** Extra audio delay per Bluetooth device name, added to each file's own delay. */
+    val bluetoothAudioDelays: Map<String, Long> = emptyMap(),
 ) {
 
     companion object {

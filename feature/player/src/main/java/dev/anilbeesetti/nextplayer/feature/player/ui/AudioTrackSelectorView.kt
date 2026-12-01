@@ -51,6 +51,7 @@ fun BoxScope.AudioTrackSelectorView(
         player = player,
         onDelayChanged = onAudioDelayChanged,
     )
+    LaunchedEffect(show) { if (show) audioDelayState.refresh() }
     val audioTracksState = rememberTracksState(
         player = player,
         C.TRACK_TYPE_AUDIO,
@@ -120,6 +121,17 @@ fun BoxScope.AudioTrackSelectorView(
                 onValueChange = { audioDelayState.setDelay(delayMillis = it) },
                 title = stringResource(R.string.audio_delay),
             )
+            audioDelayState.deviceName?.let { device ->
+                Spacer(modifier = Modifier.size(16.dp))
+                DelayInput(
+                    value = audioDelayState.deviceDelayMilliseconds,
+                    onValueChange = { audioDelayState.setDeviceDelay(delayMillis = it) },
+                    title = stringResource(
+                        R.string.bluetooth_audio_delay,
+                        device,
+                    ),
+                )
+            }
         }
     }
 }

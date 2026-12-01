@@ -47,6 +47,7 @@ enum class CustomCommands(val customAction: String) {
     SET_VIDEO_ADJUSTMENTS(customAction = "SET_VIDEO_ADJUSTMENTS"),
     FRAME_STEP(customAction = "FRAME_STEP"),
     SET_AUDIO_EFFECTS(customAction = "SET_AUDIO_EFFECTS"),
+    SET_DEVICE_AUDIO_DELAY(customAction = "SET_DEVICE_AUDIO_DELAY"),
     ;
 
     val sessionCommand = SessionCommand(
@@ -84,6 +85,8 @@ enum class CustomCommands(val customAction: String) {
         const val AB_LOOP_START_KEY = "ab_loop_start"
         const val AB_LOOP_END_KEY = "ab_loop_end"
         const val AUDIO_DELAY_KEY = "audio_delay"
+        const val AUDIO_DEVICE_NAME_KEY = "audio_device_name"
+        const val DEVICE_AUDIO_DELAY_KEY = "device_audio_delay"
         const val ENGINE_KEY = "engine"
         const val ENGINE_SWITCHED_AUTOMATICALLY_KEY = "engine_switched_automatically"
         const val ENGINE_CHOICE_KEY = "engine_choice"
@@ -252,14 +255,38 @@ fun MediaController.setAudioDelayMilliseconds(delayMillis: Long) {
     )
 }
 
-suspend fun MediaController.getAudioDelayMilliseconds(): Long {
-    val result = sendCustomCommand(
+suspend fun MediaController.getAudioDelayMilliseconds(): Long = getAudioDelays().fileDelayMs
+
+/** The file's delay, plus the Bluetooth output and its own delay when one is connected. */
+data class AudioDelays(val fileDelayMs: Long, val deviceName: String?, val deviceDelayMs: Long)
+
+suspend fun MediaController.getAudioDelays(): AudioDelays {
+    val extras = sendCustomCommand(
         CustomCommands.GET_AUDIO_DELAY.sessionCommand,
         Bundle.EMPTY,
-    ).await()
-    return result.extras.getLong(
-        CustomCommands.AUDIO_DELAY_KEY,
-        0L,
+    ).await().extras
+    return AudioDelays(
+        fileDelayMs = extras.getLong(
+            CustomCommands.AUDIO_DELAY_KEY,
+            0L,
+        ),
+        deviceName = extras.getString(CustomCommands.AUDIO_DEVICE_NAME_KEY),
+        deviceDelayMs = extras.getLong(
+            CustomCommands.DEVICE_AUDIO_DELAY_KEY,
+            0L,
+        ),
+    )
+}
+
+fun MediaController.setDeviceAudioDelayMilliseconds(delayMillis: Long) {
+    sendCustomCommand(
+        CustomCommands.SET_DEVICE_AUDIO_DELAY.sessionCommand,
+        Bundle().apply {
+            putLong(
+                CustomCommands.DEVICE_AUDIO_DELAY_KEY,
+                delayMillis,
+            )
+        },
     )
 }
 

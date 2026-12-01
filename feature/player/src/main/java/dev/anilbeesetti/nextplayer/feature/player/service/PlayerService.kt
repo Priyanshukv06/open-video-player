@@ -98,6 +98,7 @@ import dev.anilbeesetti.nextplayer.feature.player.model.playerMode
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.AudioDelay
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.DelayedAudioRenderersFactory
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.EngineExtensions
+import dev.anilbeesetti.nextplayer.feature.player.service.engine.MAX_AUDIO_DELAY_MS
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.Media3EngineExtensions
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.MpvEngineExtensions
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.chooseEngine
@@ -145,6 +146,28 @@ class PlayerService : MediaSessionService() {
     /** True when the app, not the user, moved the current file to mpv. */
     private var engineSwitchedAutomatically = false
     private var abLoop: Pair<Long, Long>? = null
+    private var fileAudioDelayMs = 0L
+
+    /** The extra delay remembered for the connected Bluetooth output. */
+    private var deviceAudioDelayMs = 0L
+    private var bluetoothOutput: BluetoothOutputTracker? = null
+
+    /** Each file plays with its own delay plus the one remembered for the Bluetooth output. */
+    private fun setFileAudioDelay(delayMs: Long) {
+        fileAudioDelayMs = delayMs
+        refreshDeviceAudioDelay()
+    }
+
+    private fun refreshDeviceAudioDelay() {
+        deviceAudioDelayMs = bluetoothOutput?.deviceName
+            ?.let { playerPreferences.bluetoothAudioDelays[it] }
+            ?: 0L
+        applyAudioDelay()
+    }
+
+    private fun applyAudioDelay() {
+        engineExtensions?.audioDelayMs = fileAudioDelayMs + deviceAudioDelayMs
+    }
 
     /** Pauses playback after [minutes]; zero or less cancels the timer. Lives in the service so it
      * also stops background playback. */
@@ -284,6 +307,7 @@ class PlayerService : MediaSessionService() {
         to.addListener(playbackStateListener)
         engineExtensions = if (to is MpvPlayer) MpvEngineExtensions(to) else media3Extensions
         engineExtensions?.volumeGainMb = gain
+        applyAudioDelay()
         engineExtensions?.setVideoAdjustments(playerPreferences.videoAdjustments)
         engineExtensions?.setAudioEffects(playerPreferences.audioEffects)
         if (from is MpvPlayer) {
@@ -353,7 +377,7 @@ class PlayerService : MediaSessionService() {
         engineExtensions?.run {
             subtitleDelayMs = metadata.subtitleDelayMilliseconds ?: 0L
             subtitleSpeed = metadata.subtitleSpeed ?: 1f
-            audioDelayMs = metadata.audioDelayMilliseconds ?: 0L
+            setFileAudioDelay(metadata.audioDelayMilliseconds ?: 0L)
         }
         setAbLoop(
             startMs = metadata.abLoopStartMs ?: C.TIME_UNSET,
@@ -624,7 +648,7 @@ class PlayerService : MediaSessionService() {
                 engineExtensions?.run {
                     subtitleDelayMs = metadata.subtitleDelayMilliseconds ?: 0L
                     subtitleSpeed = metadata.subtitleSpeed ?: 1f
-                    audioDelayMs = metadata.audioDelayMilliseconds ?: 0L
+                    setFileAudioDelay(metadata.audioDelayMilliseconds ?: 0L)
                 }
 
                 metadata.positionMs?.takeIf {
@@ -1243,14 +1267,38 @@ class PlayerService : MediaSessionService() {
                         Bundle().apply {
                             putLong(
                                 CustomCommands.AUDIO_DELAY_KEY,
-                                engineExtensions?.audioDelayMs ?: 0L,
+                                fileAudioDelayMs,
+                            )
+                            putString(
+                                CustomCommands.AUDIO_DEVICE_NAME_KEY,
+                                bluetoothOutput?.deviceName,
+                            )
+                            putLong(
+                                CustomCommands.DEVICE_AUDIO_DELAY_KEY,
+                                deviceAudioDelayMs,
                             )
                         },
                     )
                 }
 
                 CustomCommands.SET_AUDIO_DELAY -> {
-                    engineExtensions?.audioDelayMs = args.getLong(CustomCommands.AUDIO_DELAY_KEY)
+                    setFileAudioDelay(
+                        args.getLong(CustomCommands.AUDIO_DELAY_KEY)
+                            .coerceIn(-MAX_AUDIO_DELAY_MS..MAX_AUDIO_DELAY_MS),
+                    )
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
+                CustomCommands.SET_DEVICE_AUDIO_DELAY -> {
+                    val device = bluetoothOutput?.deviceName
+                        ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    val delay = args.getLong(CustomCommands.DEVICE_AUDIO_DELAY_KEY)
+                        .coerceIn(-MAX_AUDIO_DELAY_MS..MAX_AUDIO_DELAY_MS)
+                    deviceAudioDelayMs = delay
+                    applyAudioDelay()
+                    preferencesRepository.updatePlayerPreferences {
+                        it.copy(bluetoothAudioDelays = it.bluetoothAudioDelays + (device to delay))
+                    }
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 
@@ -1541,6 +1589,8 @@ class PlayerService : MediaSessionService() {
         decoderManager.attach(player = player)
         player.addAnalyticsListener(decoderAnalyticsListener)
         exoPlayer = player
+        bluetoothOutput =
+            BluetoothOutputTracker(this) { refreshDeviceAudioDelay() }.also { it.start() }
         media3Extensions = Media3EngineExtensions(
             player = player,
             audioDelay = audioDelay,
@@ -1643,6 +1693,8 @@ class PlayerService : MediaSessionService() {
         super.onDestroy()
         val sessionPlayer = mediaSession?.player
         artworkLoadJob?.cancel()
+        bluetoothOutput?.stop()
+        bluetoothOutput = null
         media3Extensions?.release()
         media3Extensions = null
         engineExtensions = null
