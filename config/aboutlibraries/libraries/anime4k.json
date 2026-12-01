@@ -1,0 +1,9 @@
+{
+  "uniqueId": "bloc97:Anime4K",
+  "artifactVersion": "4.0.1",
+  "name": "Anime4K",
+  "description": "Real-time upscaling shaders for anime, used by the mpv engine's Upscaling option.",
+  "website": "https://github.com/bloc97/Anime4K",
+  "developers": [{ "name": "bloc97" }],
+  "licenses": ["MIT"]
+}

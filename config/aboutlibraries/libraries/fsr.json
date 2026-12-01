@@ -1,0 +1,9 @@
+{
+  "uniqueId": "agyild:FSR.glsl",
+  "artifactVersion": "1.0.2",
+  "name": "AMD FidelityFX Super Resolution for mpv",
+  "description": "AMD's FSR 1 upscaler as an mpv shader, ported by agyild; used by the mpv engine's Upscaling option.",
+  "website": "https://gist.github.com/agyild/82219c545228d70c5604f865ce0b0ce5",
+  "developers": [{ "name": "Advanced Micro Devices, Inc." }, { "name": "agyild" }],
+  "licenses": ["MIT"]
+}

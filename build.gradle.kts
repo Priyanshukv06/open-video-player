@@ -33,6 +33,10 @@ subprojects {
 
     configure<com.mikepenz.aboutlibraries.plugin.AboutLibrariesExtension> {
         offlineMode.set(true)
+        collect {
+            // Libraries bundled as files rather than dependencies, such as the mpv shaders.
+            configPath.set(rootProject.layout.projectDirectory.dir("config/aboutlibraries"))
+        }
         export {
             excludeFields.addAll("generated")
         }
