@@ -34,6 +34,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -158,8 +159,10 @@ class MainActivity : FragmentActivity() {
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     val appLockEnabled = (state as? MainActivityUiState.Success)
-                        ?.preferences?.appLockEnabled == true
-                    if (appLockEnabled && !AppLockSession.isUnlocked) {
+                        ?.preferences?.appLockEnabled
+                    // Whoever turns the lock on from inside the app has already got in.
+                    SideEffect { if (appLockEnabled == false) AppLockSession.unlock() }
+                    if (appLockEnabled == true && !AppLockSession.isUnlocked) {
                         AppLockScreen(
                             onUnlocked = AppLockSession::unlock,
                             onExit = ::finish,
