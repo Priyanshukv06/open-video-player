@@ -160,6 +160,29 @@ fun SubtitleView(
     )
 }
 
+/**
+ * mpv draws its own subtitles near the bottom of the picture, so their gestures use that band of
+ * the player, which moves along with the subtitles.
+ */
+@Composable
+fun MpvSubtitleArea(positionState: SubtitlePositionState) {
+    val size = positionState.containerSize
+    DisposableEffect(
+        positionState,
+        size,
+    ) {
+        positionState.textBounds = Rect(
+            left = 0f,
+            top = size.height * (1 - MPV_SUBTITLE_BAND_FRACTION),
+            right = size.width.toFloat(),
+            bottom = size.height.toFloat(),
+        ).takeIf { size.height > 0 }
+        onDispose { positionState.textBounds = null }
+    }
+}
+
+private const val MPV_SUBTITLE_BAND_FRACTION = 0.2f
+
 // The subtitle view draws nothing but text, so whatever it paints is where the text is. Media3 does
 // not expose the text bounds, so paint into a reduced bitmap and find the painted pixels.
 private const val BOUNDS_SCALE = 3

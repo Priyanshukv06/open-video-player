@@ -31,6 +31,9 @@ class CuesState(private val player: Player?) {
 
     private var selectedTextFormat: Format? by mutableStateOf(null)
 
+    val hasSelectedTextTrack: Boolean
+        get() = selectedTextFormat != null
+
     val canReposition: Boolean
         get() = canRepositionSubtitles(
             selectedTextFormat,

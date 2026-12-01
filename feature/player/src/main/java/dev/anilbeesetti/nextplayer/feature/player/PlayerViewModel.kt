@@ -117,6 +117,8 @@ class PlayerViewModel(
 
             is PlayerAction.UpdateSubtitleOffset -> updateSubtitleOffset(action.y)
 
+            is PlayerAction.UpdateSubtitleTextSize -> updateSubtitleTextSize(action.size)
+
             is PlayerAction.SetLoopMode -> setLoopMode(action.loopMode)
 
             is PlayerAction.ToggleTimeDisplay -> toggleTimeDisplay()
@@ -250,6 +252,12 @@ class PlayerViewModel(
     private fun updatePlayerBrightness(value: Float) {
         viewModelScope.launch {
             preferencesRepository.updatePlayerPreferences { it.copy(playerBrightness = value) }
+        }
+    }
+
+    private fun updateSubtitleTextSize(size: Int) {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences { it.copy(subtitleTextSize = size) }
         }
     }
 
@@ -488,6 +496,7 @@ sealed interface PlayerAction {
     data class UpdatePlayWhenReady(val playWhenReady: Boolean) : PlayerAction
     data class UpdatePlayerBrightness(val value: Float) : PlayerAction
     data class UpdateSubtitleOffset(val y: Float) : PlayerAction
+    data class UpdateSubtitleTextSize(val size: Int) : PlayerAction
     data class SetLoopMode(val loopMode: LoopMode) : PlayerAction
     data object ToggleTimeDisplay : PlayerAction
     data class OnVideoZoomEvent(val event: VideoZoomEvent) : PlayerAction

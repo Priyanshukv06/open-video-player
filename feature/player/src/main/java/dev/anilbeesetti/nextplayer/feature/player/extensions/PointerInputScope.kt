@@ -12,7 +12,10 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChange
@@ -192,17 +195,22 @@ suspend fun PointerInputScope.detectCustomHorizontalDragGestures(
 }
 
 /**
- * Press at a position accepted by [shouldStartGesture] and move: the drag starts as soon as the
- * finger passes the touch slop. From then on the pointer is consumed in the Initial pass so the
- * tap, seek, volume and zoom gestures back off. A press that lifts without moving is left alone.
+ * Gestures that start at a position accepted by [shouldStartGesture], meant for the subtitle text:
+ * moving up or down drags it, a swipe left or right asks for the next or previous line, and a
+ * second finger turns it into a pinch that resizes it. Once a gesture is recognised its pointers
+ * are consumed in the Initial pass so the tap, seek, volume and zoom gestures back off. A press
+ * that lifts without moving is left alone.
  */
-suspend fun PointerInputScope.detectSubtitleDragGestures(
+suspend fun PointerInputScope.detectSubtitleGestures(
     shouldStartGesture: (Offset) -> Boolean,
     onPressChange: (Boolean) -> Unit,
     onDragStart: () -> Unit,
     onDrag: (Offset) -> Unit,
     onDragEnd: () -> Unit,
     onDragCancel: () -> Unit,
+    onSwipe: (forward: Boolean) -> Unit,
+    onPinch: (zoom: Float) -> Unit,
+    onPinchEnd: () -> Unit,
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(
@@ -219,10 +227,19 @@ suspend fun PointerInputScope.detectSubtitleDragGestures(
             while (!movedPastSlop) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id }
-                if (event.changes.count { it.pressed } > 1) return@awaitEachGesture
+                if (event.changes.count { it.pressed } > 1) {
+                    awaitSubtitlePinch(
+                        firstEvent = event,
+                        onPinch = onPinch,
+                    )
+                    onPinchEnd()
+                    return@awaitEachGesture
+                }
                 if (change == null || !change.pressed) return@awaitEachGesture
                 val delta = change.position - down.position
                 if (abs(delta.x) > viewConfiguration.touchSlop && abs(delta.x) >= abs(delta.y)) {
+                    change.consume()
+                    if (awaitReleaseConsuming(down.id)) onSwipe(delta.x < 0)
                     return@awaitEachGesture
                 }
                 movedPastSlop = abs(delta.y) > viewConfiguration.touchSlop
@@ -254,6 +271,32 @@ suspend fun PointerInputScope.detectSubtitleDragGestures(
             onPressChange(false)
         }
     }
+}
+
+/** Consumes [pointerId] until it lifts; false when another finger joins or the pointer goes away. */
+private suspend fun AwaitPointerEventScope.awaitReleaseConsuming(pointerId: PointerId): Boolean {
+    while (true) {
+        val event = awaitPointerEvent(PointerEventPass.Initial)
+        val change = event.changes.firstOrNull { it.id == pointerId } ?: return false
+        if (event.changes.count { it.pressed } > 1) return false
+        change.consume()
+        if (!change.pressed) return true
+    }
+}
+
+/** Reports each zoom step, starting with [firstEvent], until fewer than two fingers are down. */
+private suspend fun AwaitPointerEventScope.awaitSubtitlePinch(
+    firstEvent: PointerEvent,
+    onPinch: (zoom: Float) -> Unit,
+) {
+    var event = firstEvent
+    while (event.changes.count { it.pressed } > 1) {
+        val zoom = event.calculateZoom()
+        if (zoom != 1f) onPinch(zoom)
+        event.changes.forEach { it.consume() }
+        event = awaitPointerEvent(PointerEventPass.Initial)
+    }
+    event.changes.forEach { it.consume() }
 }
 
 suspend fun PointerInputScope.detectCustomVerticalDragGestures(

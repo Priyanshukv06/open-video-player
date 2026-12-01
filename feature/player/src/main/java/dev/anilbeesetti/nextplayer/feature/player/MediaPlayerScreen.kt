@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -25,9 +26,13 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
+import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.service.seekToSubtitleLine
+import dev.anilbeesetti.nextplayer.feature.player.service.setSubtitleLayout
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerOrientationEffect
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberBrightnessState
@@ -49,6 +54,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerVerticalGestureIndica
 import dev.anilbeesetti.nextplayer.feature.player.ui.SubtitleConfiguration
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 
 val LocalControlsVisibilityState = compositionLocalOf<ControlsVisibilityState?> { null }
@@ -149,6 +155,24 @@ internal fun MediaPlayerContent(
         onPositionSaved = { onAction(PlayerAction.UpdateSubtitleOffset(it)) },
     )
     val serviceState = state.decoderServiceState
+    // mpv draws its own subtitles; the app draws Media3's.
+    val subtitlesDrawnByMpv = serviceState.engine == PlaybackEngine.MPV
+    // Pinching the subtitles resizes them live; the size is saved when the fingers lift.
+    var subtitleTextSize by remember(playerPreferences.subtitleTextSize) {
+        mutableFloatStateOf(playerPreferences.subtitleTextSize.toFloat())
+    }
+    if (subtitlesDrawnByMpv) {
+        LaunchedEffect(
+            player,
+            subtitlePositionState.offsetY,
+            subtitleTextSize,
+        ) {
+            (player as? MediaController)?.setSubtitleLayout(
+                offsetY = subtitlePositionState.offsetY,
+                textSize = subtitleTextSize.roundToInt(),
+            )
+        }
+    }
     LaunchedEffect(
         serviceState.engine,
         serviceState.engineSwitchedAutomatically,
@@ -212,7 +236,7 @@ internal fun MediaPlayerContent(
                     useSystemCaptionStyle = playerPreferences.useSystemCaptionStyle,
                     showBackground = playerPreferences.subtitleBackground,
                     font = playerPreferences.subtitleFont,
-                    textSize = playerPreferences.subtitleTextSize,
+                    textSize = subtitleTextSize.roundToInt(),
                     textBold = playerPreferences.subtitleTextBold,
                     applyEmbeddedStyles = playerPreferences.applyEmbeddedStyles,
                     useMaterialYouControls = playerPreferences.useMaterialYouControls,
@@ -231,8 +255,24 @@ internal fun MediaPlayerContent(
                     videoZoomAndContentScaleState = videoZoomAndContentScaleState,
                     volumeAndBrightnessGestureState = volumeAndBrightnessGestureState,
                     subtitlePositionState = subtitlePositionState,
-                    hasSubtitles = cuesState.currentCues?.cues?.isNotEmpty() == true,
-                    canRepositionSubtitles = cuesState.canReposition,
+                    hasSubtitles = if (subtitlesDrawnByMpv) {
+                        cuesState.hasSelectedTextTrack
+                    } else {
+                        cuesState.currentCues?.cues?.isNotEmpty() == true
+                    },
+                    canRepositionSubtitles = subtitlesDrawnByMpv || cuesState.canReposition,
+                    onSubtitleSwipe = { forward ->
+                        (player as? MediaController)?.seekToSubtitleLine(forward)
+                    },
+                    onSubtitlePinch = { zoom ->
+                        subtitleTextSize = (subtitleTextSize * zoom).coerceIn(
+                            PlayerPreferences.MIN_SUBTITLE_TEXT_SIZE.toFloat(),
+                            PlayerPreferences.MAX_SUBTITLE_TEXT_SIZE.toFloat(),
+                        )
+                    },
+                    onSubtitlePinchEnd = {
+                        onAction(PlayerAction.UpdateSubtitleTextSize(subtitleTextSize.roundToInt()))
+                    },
                 )
             }
         }

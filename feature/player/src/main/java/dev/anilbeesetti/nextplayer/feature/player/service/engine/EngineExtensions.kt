@@ -37,6 +37,15 @@ internal interface EngineExtensions {
     /** Equalizer, bass boost and night audio. */
     fun setAudioEffects(effects: AudioEffects)
 
+    /** Jumps to the start of the next or previous subtitle line. */
+    fun seekSubtitleLine(forward: Boolean)
+
+    /**
+     * Moves subtitles the engine draws itself [offsetY] of the picture height from their usual
+     * spot (negative is up) and sizes them for [textSize]. The app draws Media3's subtitles.
+     */
+    fun setSubtitleLayout(offsetY: Float, textSize: Int) = Unit
+
     fun release()
 }
 

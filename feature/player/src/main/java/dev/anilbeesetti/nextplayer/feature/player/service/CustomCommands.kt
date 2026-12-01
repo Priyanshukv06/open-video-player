@@ -48,6 +48,8 @@ enum class CustomCommands(val customAction: String) {
     FRAME_STEP(customAction = "FRAME_STEP"),
     SET_AUDIO_EFFECTS(customAction = "SET_AUDIO_EFFECTS"),
     SET_DEVICE_AUDIO_DELAY(customAction = "SET_DEVICE_AUDIO_DELAY"),
+    SEEK_SUBTITLE_LINE(customAction = "SEEK_SUBTITLE_LINE"),
+    SET_SUBTITLE_LAYOUT(customAction = "SET_SUBTITLE_LAYOUT"),
     ;
 
     val sessionCommand = SessionCommand(
@@ -87,6 +89,9 @@ enum class CustomCommands(val customAction: String) {
         const val AUDIO_DELAY_KEY = "audio_delay"
         const val AUDIO_DEVICE_NAME_KEY = "audio_device_name"
         const val DEVICE_AUDIO_DELAY_KEY = "device_audio_delay"
+        const val SUBTITLE_LINE_FORWARD_KEY = "subtitle_line_forward"
+        const val SUBTITLE_OFFSET_Y_KEY = "subtitle_offset_y"
+        const val SUBTITLE_TEXT_SIZE_KEY = "subtitle_text_size"
         const val ENGINE_KEY = "engine"
         const val ENGINE_SWITCHED_AUTOMATICALLY_KEY = "engine_switched_automatically"
         const val ENGINE_CHOICE_KEY = "engine_choice"
@@ -371,6 +376,35 @@ fun MediaController.frameStep(forward: Boolean) {
             putBoolean(
                 CustomCommands.FRAME_STEP_FORWARD_KEY,
                 forward,
+            )
+        },
+    )
+}
+
+fun MediaController.seekToSubtitleLine(forward: Boolean) {
+    sendCustomCommand(
+        CustomCommands.SEEK_SUBTITLE_LINE.sessionCommand,
+        Bundle().apply {
+            putBoolean(
+                CustomCommands.SUBTITLE_LINE_FORWARD_KEY,
+                forward,
+            )
+        },
+    )
+}
+
+/** Places subtitles that mpv draws itself; see the subtitle offset and size preferences. */
+fun MediaController.setSubtitleLayout(offsetY: Float, textSize: Int) {
+    sendCustomCommand(
+        CustomCommands.SET_SUBTITLE_LAYOUT.sessionCommand,
+        Bundle().apply {
+            putFloat(
+                CustomCommands.SUBTITLE_OFFSET_Y_KEY,
+                offsetY,
+            )
+            putInt(
+                CustomCommands.SUBTITLE_TEXT_SIZE_KEY,
+                textSize,
             )
         },
     )

@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomHorizontalDragGestures
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomTransformGestures
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomVerticalDragGestures
-import dev.anilbeesetti.nextplayer.feature.player.extensions.detectSubtitleDragGestures
+import dev.anilbeesetti.nextplayer.feature.player.extensions.detectSubtitleGestures
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.PictureInPictureState
 import dev.anilbeesetti.nextplayer.feature.player.state.SeekGestureState
@@ -50,7 +50,13 @@ fun PlayerGestures(
     subtitlePositionState: SubtitlePositionState,
     hasSubtitles: Boolean,
     canRepositionSubtitles: Boolean,
+    onSubtitleSwipe: (forward: Boolean) -> Unit = {},
+    onSubtitlePinch: (zoom: Float) -> Unit = {},
+    onSubtitlePinchEnd: () -> Unit = {},
 ) {
+    val currentOnSubtitleSwipe by rememberUpdatedState(onSubtitleSwipe)
+    val currentOnSubtitlePinch by rememberUpdatedState(onSubtitlePinch)
+    val currentOnSubtitlePinchEnd by rememberUpdatedState(onSubtitlePinchEnd)
     // Read lazily: the cue can end mid-drag and must not restart the gesture handlers.
     val currentHasSubtitles by rememberUpdatedState(hasSubtitles)
     val currentCanReposition by rememberUpdatedState(canRepositionSubtitles)
@@ -80,13 +86,16 @@ fun PlayerGestures(
                     if (controlsVisibilityState.controlsLocked) return@pointerInput
                     if (pictureInPictureState.isInPictureInPictureMode) return@pointerInput
 
-                    detectSubtitleDragGestures(
+                    detectSubtitleGestures(
                         shouldStartGesture = ::isOnSubtitle,
                         onPressChange = subtitlePositionState::onPressChange,
                         onDragStart = subtitlePositionState::onDragStart,
                         onDrag = { subtitlePositionState.onDrag(it.y) },
                         onDragEnd = subtitlePositionState::onDragEnd,
                         onDragCancel = subtitlePositionState::onDragCancel,
+                        onSwipe = { currentOnSubtitleSwipe(it) },
+                        onPinch = { currentOnSubtitlePinch(it) },
+                        onPinchEnd = { currentOnSubtitlePinchEnd() },
                     )
                 }
                 .pointerInput(pictureInPictureState.isInPictureInPictureMode) {

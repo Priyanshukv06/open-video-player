@@ -1012,6 +1012,29 @@ class MpvPlayer(context: Context, private val config: MpvConfig = MpvConfig()) :
         )
     }
 
+    /** Jumps to the start of the subtitle line [lines] away, such as -1 for the previous one. */
+    fun seekSubtitleLine(lines: Int) {
+        MPVLib.command(
+            "sub-seek",
+            lines.toString(),
+        )
+    }
+
+    /**
+     * Puts the bottom of the subtitles [position] percent down the picture, where 100 is their
+     * usual spot, and draws text subtitles at [scale] times their size.
+     */
+    fun setSubtitleLayout(position: Int, scale: Float) {
+        MPVLib.setPropertyInt(
+            "sub-pos",
+            position.coerceIn(0..150),
+        )
+        MPVLib.setPropertyDouble(
+            "sub-scale",
+            scale.coerceIn(0.1f..5f).toDouble(),
+        )
+    }
+
     /** GLSL shader files applied to the video in order; empty turns shaders off. */
     fun setShaders(paths: List<String>) {
         MPVLib.command(

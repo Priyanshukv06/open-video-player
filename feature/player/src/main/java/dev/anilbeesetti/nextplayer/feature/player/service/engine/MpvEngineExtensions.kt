@@ -7,8 +7,10 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioCapabilities
 import dev.anilbeesetti.nextplayer.core.model.AudioEffects
 import dev.anilbeesetti.nextplayer.core.model.PlaybackEngine
+import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.VideoAdjustments
 import dev.anilbeesetti.nextplayer.engine.mpv.MpvPlayer
+import kotlin.math.roundToInt
 
 /** mpv's side of [EngineExtensions]; mpv has every feature built in except skip silence. */
 @UnstableApi
@@ -49,6 +51,14 @@ internal class MpvEngineExtensions(private val player: MpvPlayer) : EngineExtens
 
     override fun setAudioEffects(effects: AudioEffects) =
         player.setAudioFilter(effects.toMpvAudioFilter())
+
+    override fun seekSubtitleLine(forward: Boolean) =
+        player.seekSubtitleLine(if (forward) 1 else -1)
+
+    override fun setSubtitleLayout(offsetY: Float, textSize: Int) = player.setSubtitleLayout(
+        position = (100 + offsetY * 100).roundToInt(),
+        scale = textSize.toFloat() / PlayerPreferences.DEFAULT_SUBTITLE_TEXT_SIZE,
+    )
 
     override fun release() = Unit
 }

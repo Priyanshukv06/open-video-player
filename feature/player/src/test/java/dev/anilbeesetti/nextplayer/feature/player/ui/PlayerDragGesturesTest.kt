@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomHorizontalDragGestures
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomVerticalDragGestures
-import dev.anilbeesetti.nextplayer.feature.player.extensions.detectSubtitleDragGestures
+import dev.anilbeesetti.nextplayer.feature.player.extensions.detectSubtitleGestures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -43,6 +43,9 @@ class PlayerDragGesturesTest {
     private var subtitleEnds = 0
     private var subtitleCancels = 0
     private var subtitlePressed = false
+    private val subtitleSwipes = mutableListOf<Boolean>()
+    private var subtitleZoom = 1f
+    private var subtitlePinchEnds = 0
     private var horizontalStarts = 0
     private var verticalStarts = 0
     private var dragUpdates = 0
@@ -252,7 +255,7 @@ class PlayerDragGesturesTest {
     }
 
     @Test
-    fun subtitleVerticalDragWinsButHorizontalSwipeSeeks() {
+    fun subtitleVerticalDragMovesItAndHorizontalSwipeChangesLine() {
         setGestureContent(subtitles = true)
         val player = composeRule.onNodeWithTag("gestures")
         player.performTouchInput {
@@ -293,11 +296,64 @@ class PlayerDragGesturesTest {
                 1,
                 subtitleStarts,
             )
+            // A swipe to the right goes back a line instead of seeking.
             assertEquals(
-                1,
+                listOf(false),
+                subtitleSwipes,
+            )
+            assertEquals(
+                0,
                 horizontalStarts,
             )
             assertFalse(subtitlePressed)
+        }
+    }
+
+    @Test
+    fun pinchOnSubtitleResizesIt() {
+        setGestureContent(subtitles = true)
+        composeRule.onNodeWithTag("gestures").performTouchInput {
+            down(
+                0,
+                center - Offset(
+                    20f,
+                    0f,
+                ),
+            )
+            down(
+                1,
+                center + Offset(
+                    20f,
+                    0f,
+                ),
+            )
+            moveTo(
+                0,
+                center - Offset(
+                    60f,
+                    0f,
+                ),
+            )
+            moveTo(
+                1,
+                center + Offset(
+                    60f,
+                    0f,
+                ),
+            )
+            up(0)
+            up(1)
+        }
+        composeRule.runOnIdle {
+            assertTrue(subtitleZoom > 2f)
+            assertEquals(
+                1,
+                subtitlePinchEnds,
+            )
+            assertEquals(
+                0,
+                subtitleStarts,
+            )
         }
     }
 
@@ -423,13 +479,16 @@ class PlayerDragGesturesTest {
                     .testTag("gestures")
                     .pointerInput(subtitles) {
                         if (!subtitles) return@pointerInput
-                        detectSubtitleDragGestures(
+                        detectSubtitleGestures(
                             shouldStartGesture = { true },
                             onPressChange = { subtitlePressed = it },
                             onDragStart = { subtitleStarts++ },
                             onDrag = {},
                             onDragEnd = { subtitleEnds++ },
                             onDragCancel = { subtitleCancels++ },
+                            onSwipe = { subtitleSwipes += it },
+                            onPinch = { subtitleZoom *= it },
+                            onPinchEnd = { subtitlePinchEnds++ },
                         )
                     }
                     .pointerInput(Unit) {

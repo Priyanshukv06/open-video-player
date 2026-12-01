@@ -32,6 +32,7 @@ import dev.anilbeesetti.nextplayer.feature.player.state.PictureInPictureState
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitlePositionState
 import dev.anilbeesetti.nextplayer.feature.player.state.VideoZoomAndContentScaleState
 import dev.anilbeesetti.nextplayer.feature.player.ui.AudioOnlyView
+import dev.anilbeesetti.nextplayer.feature.player.ui.MpvSubtitleArea
 import dev.anilbeesetti.nextplayer.feature.player.ui.ShutterView
 import dev.anilbeesetti.nextplayer.feature.player.ui.SubtitleConfiguration
 import dev.anilbeesetti.nextplayer.feature.player.ui.SubtitleView
@@ -147,13 +148,17 @@ fun PlayerContentFrame(
                     .background(Color.Black.copy(alpha = 0.3f)),
             )
         }
-        SubtitleView(
-            bitmapModifier = videoModifier,
-            cuesState = cuesState,
-            positionState = subtitlePositionState,
-            isInPictureInPictureMode = pictureInPictureState.isInPictureInPictureMode,
-            configuration = subtitleConfiguration,
-        )
+        if (engine == PlaybackEngine.MPV) {
+            MpvSubtitleArea(positionState = subtitlePositionState)
+        } else {
+            SubtitleView(
+                bitmapModifier = videoModifier,
+                cuesState = cuesState,
+                positionState = subtitlePositionState,
+                isInPictureInPictureMode = pictureInPictureState.isInPictureInPictureMode,
+                configuration = subtitleConfiguration,
+            )
+        }
 
         if (videoVisible && presentationState.coverSurface) {
             ShutterView()

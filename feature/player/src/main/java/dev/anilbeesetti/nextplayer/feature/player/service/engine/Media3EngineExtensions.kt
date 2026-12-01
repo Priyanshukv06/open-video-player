@@ -29,6 +29,7 @@ internal class Media3EngineExtensions(
     private val player: ExoPlayer,
     private val audioDelay: AudioDelay,
     private val isVolumeBoostEnabled: () -> Boolean,
+    private val subtitleLines: SubtitleLines,
 ) : EngineExtensions {
 
     private var loudnessEnhancer: LoudnessEnhancer? = null
@@ -154,7 +155,12 @@ internal class Media3EngineExtensions(
         player.seekTo((player.currentPosition + step).coerceAtLeast(0L))
     }
 
+    override fun seekSubtitleLine(forward: Boolean) {
+        subtitleLines.target(forward)?.let(player::seekTo)
+    }
+
     override fun release() {
+        subtitleLines.release()
         abLoopMessage?.cancel()
         abLoopMessage = null
         player.removeListener(listener)

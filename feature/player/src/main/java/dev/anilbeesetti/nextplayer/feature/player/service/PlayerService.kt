@@ -101,6 +101,7 @@ import dev.anilbeesetti.nextplayer.feature.player.service.engine.EngineExtension
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.MAX_AUDIO_DELAY_MS
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.Media3EngineExtensions
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.MpvEngineExtensions
+import dev.anilbeesetti.nextplayer.feature.player.service.engine.SubtitleLines
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.chooseEngine
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.isUnsupportedByMedia3
 import dev.anilbeesetti.nextplayer.feature.player.service.engine.mpvPassthroughCodecs
@@ -311,6 +312,10 @@ class PlayerService : MediaSessionService() {
         applyAudioDelay()
         engineExtensions?.setVideoAdjustments(playerPreferences.videoAdjustments)
         engineExtensions?.setAudioEffects(playerPreferences.audioEffects)
+        engineExtensions?.setSubtitleLayout(
+            offsetY = playerPreferences.subtitleOffsetY,
+            textSize = playerPreferences.subtitleTextSize,
+        )
         if (from is MpvPlayer) {
             from.release()
             mpvPlayer = null
@@ -1395,6 +1400,27 @@ class PlayerService : MediaSessionService() {
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 
+                CustomCommands.SEEK_SUBTITLE_LINE -> {
+                    engineExtensions?.seekSubtitleLine(
+                        forward = args.getBoolean(
+                            CustomCommands.SUBTITLE_LINE_FORWARD_KEY,
+                            true,
+                        ),
+                    )
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
+                CustomCommands.SET_SUBTITLE_LAYOUT -> {
+                    engineExtensions?.setSubtitleLayout(
+                        offsetY = args.getFloat(CustomCommands.SUBTITLE_OFFSET_Y_KEY),
+                        textSize = args.getInt(
+                            CustomCommands.SUBTITLE_TEXT_SIZE_KEY,
+                            PlayerPreferences.DEFAULT_SUBTITLE_TEXT_SIZE,
+                        ),
+                    )
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
                 CustomCommands.SET_UPSCALER -> {
                     val upscaler = args.getString(CustomCommands.UPSCALER_KEY)
                         ?.let { value -> Upscaler.entries.find { it.name == value } }
@@ -1600,6 +1626,11 @@ class PlayerService : MediaSessionService() {
             player = player,
             audioDelay = audioDelay,
             isVolumeBoostEnabled = { playerPreferences.enableVolumeBoost },
+            subtitleLines = SubtitleLines(
+                player = player,
+                context = applicationContext,
+                scope = serviceScope,
+            ),
         ).also {
             engineExtensions = it
             it.setVideoAdjustments(playerPreferences.videoAdjustments)
