@@ -61,6 +61,11 @@ internal class PopupPlayerWindow(
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) = updatePlayPause()
 
+        // Nothing is left to play, so the window goes, as the player screen does.
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_ENDED) onClose()
+        }
+
         override fun onVideoSizeChanged(videoSize: VideoSize) = fitToVideo()
     }
 

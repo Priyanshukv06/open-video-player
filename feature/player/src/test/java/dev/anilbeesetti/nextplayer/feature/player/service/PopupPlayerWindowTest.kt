@@ -13,6 +13,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
@@ -57,6 +58,24 @@ class PopupPlayerWindowTest {
             windows.size,
         )
         verify(player).removeListener(any())
+    }
+
+    @Test
+    fun theWindowClosesWhenPlaybackEnds() {
+        var closed = false
+        val popup = PopupPlayerWindow(
+            context = context,
+            onExpand = {},
+            onClose = { closed = true },
+        )
+        popup.show(player)
+        val listener = ArgumentCaptor.forClass(Player.Listener::class.java)
+        verify(player).addListener(listener.capture())
+
+        listener.value.onPlaybackStateChanged(Player.STATE_ENDED)
+
+        assertTrue(closed)
+        popup.hide()
     }
 
     @Test
