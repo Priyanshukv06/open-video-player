@@ -162,13 +162,15 @@ class PlayerService : MediaSessionService() {
         val window = popupWindow ?: PopupPlayerWindow(
             context = this,
             onExpand = {
-                hidePopup()
+                // Start the screen while the popup is still visible: Android only lets an app
+                // open an activity from the background while one of its windows shows.
                 startActivity(
                     Intent(
                         this,
                         PlayerActivity::class.java,
                     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
+                hidePopup()
             },
             onClose = {
                 hidePopup()
@@ -901,6 +903,7 @@ class PlayerService : MediaSessionService() {
                     player.clearMediaItems()
                     player.stop()
                 }
+                hidePopup()
                 stopSelf()
             }
         }
@@ -1757,6 +1760,7 @@ class PlayerService : MediaSessionService() {
     }
 
     private suspend fun savePositionAndStopSession() {
+        hidePopup()
         cancelPendingMediaItems()
         val generation = ++playbackRequestGeneration
         mediaSession?.run {
