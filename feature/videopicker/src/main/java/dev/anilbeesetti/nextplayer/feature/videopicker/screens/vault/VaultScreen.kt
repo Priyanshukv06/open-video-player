@@ -189,7 +189,7 @@ internal fun VaultScreenContent(state: VaultUiState, onAction: (VaultAction) -> 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun VaultPinContent(
+internal fun VaultPinContent(
     title: String,
     description: String,
     pinErrorCount: Int,
@@ -616,6 +616,8 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
         VaultSettingsDialog(
             biometricEnabled = state.biometricEnabled,
             onBiometricEnabledChange = { onAction(VaultAction.SetBiometricEnabled(enabled = it)) },
+            appLockEnabled = state.preferences.appLockEnabled,
+            onAppLockEnabledChange = { onAction(VaultAction.SetAppLockEnabled(enabled = it)) },
             onDismiss = { showSettings = false },
         )
     }

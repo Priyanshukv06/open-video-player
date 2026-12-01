@@ -37,6 +37,8 @@ data class ApplicationPreferences(
     val thumbnailGenerationStrategy: ThumbnailGenerationStrategy =
         ThumbnailGenerationStrategy.FRAME_AT_PERCENTAGE,
     val thumbnailFramePosition: Float = DEFAULT_THUMBNAIL_FRAME_POSITION,
+    /** Asks for the vault PIN, or a fingerprint if the vault allows it, when the app opens. */
+    val appLockEnabled: Boolean = false,
 ) {
 
     companion object {

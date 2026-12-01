@@ -502,6 +502,9 @@
     <string name="open_vault_description">Access your hidden videos</string>
     <string name="unlock_with_biometrics">Unlock with biometrics</string>
     <string name="use_vault_pin">Use vault PIN</string>
+    <string name="app_lock">Lock the app</string>
+    <string name="app_lock_description">Ask for this PIN, or your fingerprint if it is on, when the app opens. If you forget the PIN, clearing the app data is the only way back in.</string>
+    <string name="app_lock_pin_description">Enter your vault PIN to open the app</string>
     <string name="vault_biometric_setup_title">Use biometrics to unlock?</string>
     <string name="vault_biometric_setup_description">Unlock your vault with your fingerprint or face. Confirm with a biometric scan to enable it. You can still use your PIN and turn this off in Vault settings.</string>
     <string name="enable_biometric_unlock">Enable biometric unlock</string>

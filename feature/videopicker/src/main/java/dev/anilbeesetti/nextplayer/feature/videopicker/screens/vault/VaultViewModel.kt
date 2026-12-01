@@ -105,6 +105,8 @@ class VaultViewModel(
 
             is VaultAction.SetBiometricEnabled -> setBiometricEnabled(action.enabled)
 
+            is VaultAction.SetAppLockEnabled -> setAppLockEnabled(action.enabled)
+
             is VaultAction.PlayVideo -> playVideo(action.video)
 
             is VaultAction.PlaySelected -> playSelected(action.selectionItems)
@@ -199,6 +201,13 @@ class VaultViewModel(
         viewModelScope.launch {
             vaultPinRepository.setBiometricEnabled(enabled = enabled)
             stateInternal.update { it.copy(biometricEnabled = enabled) }
+        }
+    }
+
+    private fun setAppLockEnabled(enabled: Boolean) {
+        if (stateInternal.value.stage != VaultStage.UNLOCKED) return
+        viewModelScope.launch {
+            preferencesRepository.updateApplicationPreferences { it.copy(appLockEnabled = enabled) }
         }
     }
 
@@ -304,6 +313,7 @@ sealed interface VaultAction {
     data object BiometricAuthenticated : VaultAction
     data class CompleteBiometricSetup(val enabled: Boolean) : VaultAction
     data class SetBiometricEnabled(val enabled: Boolean) : VaultAction
+    data class SetAppLockEnabled(val enabled: Boolean) : VaultAction
     data class PlayVideo(val video: Video) : VaultAction
     data class PlaySelected(val selectionItems: Set<SelectionItem>) : VaultAction
     data class UnhideSelected(val selectionItems: Set<SelectionItem>) : VaultAction

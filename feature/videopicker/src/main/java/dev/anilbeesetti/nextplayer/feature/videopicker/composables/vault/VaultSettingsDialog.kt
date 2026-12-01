@@ -16,6 +16,8 @@ import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
 internal fun VaultSettingsDialog(
     biometricEnabled: Boolean,
     onBiometricEnabledChange: (Boolean) -> Unit,
+    appLockEnabled: Boolean,
+    onAppLockEnabledChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val available = rememberVaultBiometricAvailable()
@@ -37,10 +39,16 @@ internal fun VaultSettingsDialog(
                 isChecked = biometricEnabled,
                 enabled = !authenticating && (biometricEnabled || available),
                 isFirstItem = true,
-                isLastItem = true,
                 onClick = {
                     if (biometricEnabled) onBiometricEnabledChange(false) else authenticating = true
                 },
+            )
+            PreferenceSwitch(
+                title = stringResource(R.string.app_lock),
+                description = stringResource(R.string.app_lock_description),
+                isChecked = appLockEnabled,
+                isLastItem = true,
+                onClick = { onAppLockEnabledChange(!appLockEnabled) },
             )
         },
         confirmButton = {
