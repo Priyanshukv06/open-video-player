@@ -158,9 +158,10 @@ class MainActivity : FragmentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
-                    val appLockEnabled = (state as? MainActivityUiState.Success)
-                        ?.preferences?.appLockEnabled == true
-                    if (appLockEnabled && !AppLockSession.isUnlocked) {
+                    // The splash screen covers this until the settings load; composing the library
+                    // before then would let it run behind a lock that isn't known yet.
+                    val loaded = state as? MainActivityUiState.Success ?: return@Surface
+                    if (loaded.preferences.appLockEnabled && !AppLockSession.isUnlocked) {
                         AppLockScreen(
                             onUnlocked = AppLockSession::unlock,
                             onExit = ::finish,
