@@ -850,12 +850,6 @@ class PlayerService : MediaSessionService() {
 
         override fun onPlayerError(error: PlaybackException) {
             val item = mediaSession?.player?.currentMediaItem
-            if (activeEngine == PlaybackEngine.MEDIA3 && item != null &&
-                error.isUnsupportedByMedia3 && forcedEngine(item) == null
-            ) {
-                fallBackToMpv()
-                return
-            }
             val primaryParserError = item != null &&
                 item.copy(videoDecoderMode = DecoderMode.HW_PLUS).usesFfmpegExtractor &&
                 item.hasPrimaryParserError(error)
@@ -867,6 +861,13 @@ class PlayerService : MediaSessionService() {
             val rejectedFfmpegReader = primaryParserError && item?.usesFfmpegExtractor == true
             if (rejectedFfmpegReader) ffmpegReaderFailed = true
             if (trackType == null) {
+                // Media3 has no other reader or decoder to try; mpv's FFmpeg may still read it.
+                if (activeEngine == PlaybackEngine.MEDIA3 && item != null &&
+                    error.isUnsupportedByMedia3 && forcedEngine(item) == null
+                ) {
+                    fallBackToMpv()
+                    return
+                }
                 decoderRecoveryManager.onNonDecoderError()
                 publishDecoderState()
                 return
@@ -879,12 +880,6 @@ class PlayerService : MediaSessionService() {
                     error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
                         !isMediaItemReady,
             )
-            // Every Media3 decoder failed; mpv's own FFmpeg build may still play the file.
-            if (decoderRecoveryManager.state.status == DecoderRecoveryStatus.FAILED &&
-                item != null && forcedEngine(item) == null
-            ) {
-                fallBackToMpv()
-            }
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -2064,8 +2059,16 @@ class PlayerService : MediaSessionService() {
                 trackType == DecoderTrackType.AUDIO || initializing || recentVideoSelection,
         )
         publishDecoderState()
-        if (retry == null) return
-        serviceScope.launch { retryDecoderWith(retry) }
+        if (retry != null) {
+            serviceScope.launch { retryDecoderWith(retry) }
+            return
+        }
+        // Media3 tried every reader and decoder it has; mpv's own FFmpeg build may still play it.
+        if (decoderRecoveryManager.state.status == DecoderRecoveryStatus.FAILED &&
+            activeEngine == PlaybackEngine.MEDIA3 && forcedEngine(item) == null
+        ) {
+            fallBackToMpv()
+        }
     }
 
     private fun selectDecoder(trackType: DecoderTrackType, mode: DecoderMode) {
