@@ -45,6 +45,20 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+
+    packaging {
+        jniLibs {
+            // The device test APK holds NextLib and mpv together, so it keeps one FFmpeg copy
+            // the same way the app does (app/build.gradle.kts, NATIVE_LIBS.md).
+            pickFirsts += listOf(
+                "lib/*/libavcodec.so",
+                "lib/*/libavformat.so",
+                "lib/*/libavutil.so",
+                "lib/*/libswresample.so",
+                "lib/*/libswscale.so",
+            )
+        }
+    }
 }
 
 kotlin {
